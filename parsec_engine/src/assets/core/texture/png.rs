@@ -21,6 +21,6 @@ impl AssetSourceFileHandler for PngFileHandler {
             height: image.height(),
             pixel_data: image.into_rgba8().as_raw().as_bytes().to_vec(),
         };
-        ctx.add_asset::<Texture>("", texture_input)
+        ctx.cook_asset::<Texture>("", texture_input)
     }
 }

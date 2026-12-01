@@ -102,7 +102,7 @@ fn auto_enqueue(ctx: Ctx) -> Result<(), SystemError> {
 
             draw_queue.push(Draw::MeshAndMaterial(MeshAndMaterial {
                 mesh: mesh_id,
-                material: mesh_renderer.material_id,
+                material: mesh_renderer.material,
                 camera: *camera_id,
                 camera_transform: *camera_transform_id,
                 transform: *transform_id,

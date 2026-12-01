@@ -8,7 +8,7 @@ use crate::assets::{
 
 fn cook_shader(path: &Path, extension: &str, ctx: AssetCookContext) -> Result<(), AssetCookError> {
     let shader_code = std::fs::read_to_string(path)?;
-    ctx.add_asset::<Shader>("main", InputShader {
+    ctx.cook_asset::<Shader>("main", InputShader {
         shader_extension: extension.to_string(),
         shader_code,
     })

@@ -31,7 +31,7 @@ impl<T: Asset> AssetHandle<T> {
 }
 
 #[derive(Debug, Default)]
-enum AssetSlot {
+pub(super) enum AssetSlot {
     #[default]
     Unloaded,
     Loaded(Box<dyn Any>),
@@ -89,9 +89,27 @@ type SourceFileHandlerFn = fn(&Path, AssetCookContext) -> Result<(), AssetCookEr
 #[derive(Debug)]
 pub struct AssetLibrary {
     assets: HashMap<AssetId, (AssetDescription, AssetSlot)>,
-    names: HashMap<&'static str, AssetId>,
+    names: HashMap<String, AssetId>,
     files: HashMap<AssetSourceId, AssetSourceFile>,
     source_file_handlers: HashMap<&'static str, SourceFileHandlerFn>,
+}
+
+pub(super) fn add_asset(
+    asset_name: &str,
+    names: &mut HashMap<String, AssetId>,
+    assets: &mut HashMap<AssetId, (AssetDescription, AssetSlot)>,
+) -> Result<(), AssetError> {
+    let asset_name = asset_name.to_owned();
+    if names.contains_key(&asset_name) {
+        Err(AssetAddError::Duplicate(asset_name))?;
+    }
+    let description =
+        AssetDescription::from_name(asset_name).ok_or(AssetAddError::InvalidName(asset_name))?;
+    let id = AssetId(assets.len() as u64);
+    let slot = AssetSlot::Unloaded;
+    assets.insert(id, (description, slot));
+    names.insert(asset_name, id);
+    Ok(());
 }
 
 impl AssetLibrary {
@@ -104,18 +122,7 @@ impl AssetLibrary {
         }
     }
 
-    pub fn add_asset(&mut self, asset_name: &'static str) -> Result<(), AssetError> {
-        if self.names.contains_key(asset_name) {
-            Err(AssetAddError::Duplicate(asset_name))?;
-        }
-        let description = AssetDescription::from_name(asset_name)
-            .ok_or(AssetAddError::InvalidName(asset_name))?;
-        let id = AssetId(self.assets.len() as u64);
-        let slot = AssetSlot::Unloaded;
-        self.assets.insert(id, (description, slot));
-        self.names.insert(asset_name, id);
-        Ok(())
-    }
+    pub fn add_asset(&mut self, asset_name: &'static str) -> Result<(), AssetError> { Ok(()) }
 
     pub fn add_source_file_handler<H: AssetSourceFileHandler>(&mut self) {
         self.source_file_handlers.insert(H::EXTENSION, H::cook);
@@ -129,7 +136,7 @@ impl AssetLibrary {
         self.names.get(asset_name).cloned()
     }
 
-    fn cook_source_file(&self, path: &'static Path) -> Result<(), AssetCookError> {
+    fn cook_source_file(&mut self, path: &'static Path) -> Result<(), AssetCookError> {
         let extension = path
             .extension()
             .and_then(|x| x.to_str())
@@ -219,7 +226,5 @@ impl AssetLibrary {
 }
 
 impl Default for AssetLibrary {
-    fn default() -> Self {
-        Self::new()
-    }
+    fn default() -> Self { Self::new() }
 }

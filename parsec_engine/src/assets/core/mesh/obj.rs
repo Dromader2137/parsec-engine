@@ -32,7 +32,7 @@ impl AssetSourceFileHandler for ObjFileHandler {
         for (name, mesh) in
             parse_obj(&source).map_err(|err| AssetCookError::Other(Box::new(err)))?
         {
-            ctx.add_asset::<Mesh>(&name, mesh)?;
+            ctx.cook_asset::<Mesh>(&name, mesh)?;
         }
         Ok(())
     }
