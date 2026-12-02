@@ -1,28 +1,25 @@
-use std::{collections::{BTreeSet, HashMap}, path::Path, time::SystemTime};
+use std::{
+    collections::{BTreeSet, HashMap},
+    path::Path,
+    time::SystemTime,
+};
 
 use crate::assets::{
-    Asset, AssetId, description::{AssetDescription, combine_into_asset_name, cooked_path}, library::{AssetAddError, AssetCookError, AssetSlot},
+    Asset, AssetId,
+    description::{AssetDescription, combine_into_asset_name, cooked_path},
+    library::{AssetAddError, AssetCookError, AssetSlot},
 };
 
 pub struct AssetCookContext<'a> {
     source_path: &'a Path,
-    names: &'a mut HashMap<&'static str, AssetId>,
-    assets: &'a mut HashMap<AssetId, (AssetDescription, AssetSlot)>,
-    added_assets: Vec<String>
+    deps: Vec<String>,
 }
 
 impl<'a> AssetCookContext<'a> {
-    pub(super) fn new(source_path: &'a Path) -> Self { Self { source_path } }
+    pub(super) fn new(source_path: &'a Path) -> Self { Self { source_path, deps: Vec::default() } }
 
-    pub fn add_asset<T: Asset>(
-        &mut self,
-        asset_name: &str
-    ) -> Result<AssetHandle<:w>, AssetAddError> {
-        let asset_name = asset_name.to_owned();
-        if self.taken_names.contains_key(asset_name) {
-            Err(AssetAddError::Duplicate(asset_name))?;
-        }
-        Ok(())
+    pub fn add_asset_dependency<T: Asset>(&mut self, asset_name: &str) {
+        self.deps.push(asset_name.to_owned());
     }
 
     pub fn cook_asset<T: Asset>(

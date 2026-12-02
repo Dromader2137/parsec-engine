@@ -1,24 +1,24 @@
 use std::path::{Path, PathBuf};
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone)]
 pub(super) struct AssetDescription {
     #[allow(unused)]
-    pub(super) subresource: &'static str,
-    pub(super) source_file: &'static Path,
-    pub(super) asset_type: &'static str,
+    pub(super) subresource: String,
+    pub(super) source_file: PathBuf,
+    pub(super) asset_type: String,
 }
 
 impl AssetDescription {
-    pub(super) fn new(
-        subresource: &'static str,
-        source_file: &'static Path,
-        asset_type: &'static str,
-    ) -> Self {
+    pub(super) fn new(subresource: &str, source_file: &Path, asset_type: &str) -> Self {
         let source_file = Path::new(source_file);
-        Self { subresource, source_file, asset_type }
+        Self {
+            subresource: subresource.to_owned(),
+            source_file: source_file.to_owned(),
+            asset_type: asset_type.to_owned(),
+        }
     }
 
-    pub(super) fn from_name(asset_name: &'static str) -> Option<Self> {
+    pub(super) fn from_name(asset_name: &str) -> Option<Self> {
         extract_from_asset_name(asset_name)
     }
 }
@@ -31,7 +31,7 @@ pub(super) fn combine_into_asset_name(
     format!("{}@{}#{}", subresource, source_file.to_string_lossy(), asset_type)
 }
 
-fn extract_from_asset_name(asset_name: &'static str) -> Option<AssetDescription> {
+fn extract_from_asset_name(asset_name: &str) -> Option<AssetDescription> {
     let (subresource, other) = asset_name.split_once("@")?;
     let (filename, asset_type) = other.split_once("#")?;
     let source_file = Path::new(filename);

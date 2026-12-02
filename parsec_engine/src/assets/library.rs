@@ -1,4 +1,4 @@
-use std::{any::Any, collections::HashMap, marker::PhantomData, path::Path, time::SystemTime};
+use std::{any::Any, collections::HashMap, marker::PhantomData, path::{Path, PathBuf}, time::SystemTime};
 
 use crate::{
     assets::{
@@ -41,11 +41,11 @@ pub(super) enum AssetSlot {
 #[non_exhaustive]
 pub enum AssetLoadError {
     #[error("asset '{0}' not found")]
-    NotFound(&'static str),
+    NotFound(String),
     #[error("cooked asset file for '{0}' not found")]
-    CookedFileNotFound(&'static str),
+    CookedFileNotFound(String),
     #[error("asset is of a different type than requested")]
-    TypeMismatch(&'static str),
+    TypeMismatch(String),
     #[error(transparent)]
     IO(#[from] std::io::Error),
     #[error(transparent)]
@@ -60,11 +60,11 @@ pub enum AssetLoadError {
 #[non_exhaustive]
 pub enum AssetCookError {
     #[error("source file '{0}' has no valid extension")]
-    InvalidExtension(&'static Path),
+    InvalidExtension(PathBuf),
     #[error("source file handler '{0}' not found")]
     HandlerNotFound(&'static str),
     #[error("source file '{0}' not found")]
-    FileNotFound(&'static Path),
+    FileNotFound(PathBuf),
     #[error(transparent)]
     IO(#[from] std::io::Error),
     #[error(transparent)]
@@ -79,9 +79,9 @@ pub enum AssetCookError {
 #[non_exhaustive]
 pub enum AssetAddError {
     #[error("duplicated name '{0}'")]
-    Duplicate(&'static str),
+    Duplicate(String),
     #[error("invalid name '{0}'")]
-    InvalidName(&'static str),
+    InvalidName(String),
 }
 
 type SourceFileHandlerFn = fn(&Path, AssetCookContext) -> Result<(), AssetCookError>;
@@ -122,7 +122,9 @@ impl AssetLibrary {
         }
     }
 
-    pub fn add_asset(&mut self, asset_name: &'static str) -> Result<(), AssetError> { Ok(()) }
+    pub fn add_asset(&mut self, asset_name: &str) -> Result<(), AssetError> {
+        add_asset(asset_name, &mut self.names, &mut self.assets)
+    }
 
     pub fn add_source_file_handler<H: AssetSourceFileHandler>(&mut self) {
         self.source_file_handlers.insert(H::EXTENSION, H::cook);
@@ -132,39 +134,39 @@ impl AssetLibrary {
         self.files.iter().map(|(&id, file)| (id, file))
     }
 
-    fn asset_by_name(&self, asset_name: &'static str) -> Option<AssetId> {
+    fn asset_by_name(&self, asset_name: &str) -> Option<AssetId> {
         self.names.get(asset_name).cloned()
     }
 
-    fn cook_source_file(&mut self, path: &'static Path) -> Result<(), AssetCookError> {
+    fn cook_source_file(&mut self, path: &Path) -> Result<(), AssetCookError> {
         let extension = path
             .extension()
             .and_then(|x| x.to_str())
-            .ok_or(AssetCookError::InvalidExtension(path))?;
+            .ok_or(AssetCookError::InvalidExtension(path.to_owned()))?;
         let handler = self
             .source_file_handlers
             .get(extension)
             .ok_or(AssetCookError::HandlerNotFound(extension))?;
         if !path.is_file() {
-            Err(AssetCookError::FileNotFound(path))?;
+            Err(AssetCookError::FileNotFound(path.to_owned()))?;
         }
         handler(path, AssetCookContext::new(path))
     }
 
     fn read_cooked_asset<T: Asset>(
         &self,
-        asset_name: &'static str,
+        asset_name: &str,
     ) -> Result<(u128, T::Cooked), AssetLoadError> {
         let cooked_path = cooked_path(asset_name);
         if !cooked_path.is_file() {
-            Err(AssetLoadError::CookedFileNotFound(asset_name))?
+            Err(AssetLoadError::CookedFileNotFound(asset_name.to_owned()))?
         }
         let bytes = std::fs::read(&cooked_path)?;
         let deserialized = postcard::from_bytes(&bytes)?;
         Ok(deserialized)
     }
 
-    fn check_last_modification(&self, source_file: &'static Path) -> Result<u128, AssetLoadError> {
+    fn check_last_modification(&self, source_file: &Path) -> Result<u128, AssetLoadError> {
         let source_file_meta = std::fs::metadata(source_file)?;
         let source_modified = source_file_meta.modified()?;
         let source_modified_duration =
@@ -174,28 +176,28 @@ impl AssetLibrary {
 
     pub fn load<T: Asset>(
         &mut self,
-        asset_name: &'static str,
+        asset_name: &str,
         resources: &mut Resources,
     ) -> Result<AssetHandle<T>, AssetError> {
         let asset_id =
-            self.asset_by_name(asset_name).ok_or(AssetLoadError::NotFound(asset_name))?;
+            self.asset_by_name(asset_name).ok_or(AssetLoadError::NotFound(asset_name.to_owned()))?;
 
         let (desc, slot) =
-            self.assets.get_mut(&asset_id).ok_or(AssetLoadError::NotFound(asset_name))?;
+            self.assets.get_mut(&asset_id).ok_or(AssetLoadError::NotFound(asset_name.to_owned()))?;
         let source_file = desc.source_file;
 
         if desc.asset_type != T::ASSET_TYPE {
-            Err(AssetLoadError::TypeMismatch(asset_name))?;
+            Err(AssetLoadError::TypeMismatch(asset_name.to_owned()))?;
         }
 
         if matches!(slot, AssetSlot::Loaded(_)) {
             return Ok(AssetHandle::new(asset_id));
         }
 
-        let last_modification = self.check_last_modification(source_file)?;
+        let last_modification = self.check_last_modification(&source_file)?;
         let (_, cooked_asset) = match self.read_cooked_asset::<T>(asset_name) {
             Err(AssetLoadError::CookedFileNotFound(_)) => {
-                self.cook_source_file(source_file)?;
+                self.cook_source_file(&source_file)?;
                 self.read_cooked_asset::<T>(asset_name)
             },
             Err(err) => Err(err),
@@ -203,21 +205,21 @@ impl AssetLibrary {
                 if ts == last_modification {
                     Ok((ts, val))
                 } else {
-                    self.cook_source_file(source_file)?;
+                    self.cook_source_file(&source_file)?;
                     self.read_cooked_asset::<T>(asset_name)
                 }
             },
         }?;
 
         let (_, slot) =
-            self.assets.get_mut(&asset_id).ok_or(AssetLoadError::NotFound(asset_name))?;
+            self.assets.get_mut(&asset_id).ok_or(AssetLoadError::NotFound(asset_name.to_owned()))?;
         *slot = AssetSlot::Loaded(Box::new(
             T::load(cooked_asset, resources).map_err(|err| AssetLoadError::Other(Box::new(err)))?,
         ));
         Ok(AssetHandle::new(asset_id))
     }
 
-    pub fn cook_all(&self) -> Result<(), AssetError> {
+    pub fn cook_all(&mut self) -> Result<(), AssetError> {
         for (_, source_file) in self.source_files() {
             self.cook_source_file(source_file.filepath)?;
         }
