@@ -1,4 +1,10 @@
-use std::{any::Any, collections::HashMap, marker::PhantomData, path::{Path, PathBuf}, time::SystemTime};
+use std::{
+    any::Any,
+    collections::HashMap,
+    marker::PhantomData,
+    path::{Path, PathBuf},
+    time::SystemTime,
+};
 
 use crate::{
     assets::{
@@ -62,7 +68,7 @@ pub enum AssetCookError {
     #[error("source file '{0}' has no valid extension")]
     InvalidExtension(PathBuf),
     #[error("source file handler '{0}' not found")]
-    HandlerNotFound(&'static str),
+    HandlerNotFound(String),
     #[error("source file '{0}' not found")]
     FileNotFound(PathBuf),
     #[error(transparent)]
@@ -86,6 +92,20 @@ pub enum AssetAddError {
 
 type SourceFileHandlerFn = fn(&Path, AssetCookContext) -> Result<(), AssetCookError>;
 
+#[derive(Debug, serde::Serialize, serde::Deserialize)]
+struct CookedAssetBundle<T: Asset> {
+    timestamp: u128,
+    hash: u128,
+    dependencies: Vec<String>,
+    data: T::Cooked,
+}
+
+impl<T: Asset> CookedAssetBundle<T> {
+    fn new(timestamp: u128, hash: u128, dependencies: Vec<String>, data: T::Cooked) -> Self {
+        Self { timestamp, hash, dependencies, data }
+    }
+}
+
 #[derive(Debug)]
 pub struct AssetLibrary {
     assets: HashMap<AssetId, (AssetDescription, AssetSlot)>,
@@ -98,18 +118,17 @@ pub(super) fn add_asset(
     asset_name: &str,
     names: &mut HashMap<String, AssetId>,
     assets: &mut HashMap<AssetId, (AssetDescription, AssetSlot)>,
-) -> Result<(), AssetError> {
-    let asset_name = asset_name.to_owned();
-    if names.contains_key(&asset_name) {
-        Err(AssetAddError::Duplicate(asset_name))?;
+) -> Result<(), AssetAddError> {
+    if names.contains_key(asset_name) {
+        return Err(AssetAddError::Duplicate(asset_name.to_owned()));
     }
-    let description =
-        AssetDescription::from_name(asset_name).ok_or(AssetAddError::InvalidName(asset_name))?;
+    let description = AssetDescription::from_name(&asset_name)
+        .ok_or(AssetAddError::InvalidName(asset_name.to_owned()))?;
     let id = AssetId(assets.len() as u64);
     let slot = AssetSlot::Unloaded;
     assets.insert(id, (description, slot));
-    names.insert(asset_name, id);
-    Ok(());
+    names.insert(asset_name.to_owned(), id);
+    Ok(())
 }
 
 impl AssetLibrary {
@@ -123,7 +142,8 @@ impl AssetLibrary {
     }
 
     pub fn add_asset(&mut self, asset_name: &str) -> Result<(), AssetError> {
-        add_asset(asset_name, &mut self.names, &mut self.assets)
+        add_asset(asset_name, &mut self.names, &mut self.assets)?;
+        Ok(())
     }
 
     pub fn add_source_file_handler<H: AssetSourceFileHandler>(&mut self) {
@@ -146,7 +166,7 @@ impl AssetLibrary {
         let handler = self
             .source_file_handlers
             .get(extension)
-            .ok_or(AssetCookError::HandlerNotFound(extension))?;
+            .ok_or(AssetCookError::HandlerNotFound(extension.to_owned()))?;
         if !path.is_file() {
             Err(AssetCookError::FileNotFound(path.to_owned()))?;
         }
@@ -179,11 +199,14 @@ impl AssetLibrary {
         asset_name: &str,
         resources: &mut Resources,
     ) -> Result<AssetHandle<T>, AssetError> {
-        let asset_id =
-            self.asset_by_name(asset_name).ok_or(AssetLoadError::NotFound(asset_name.to_owned()))?;
+        let asset_id = self
+            .asset_by_name(asset_name)
+            .ok_or(AssetLoadError::NotFound(asset_name.to_owned()))?;
 
-        let (desc, slot) =
-            self.assets.get_mut(&asset_id).ok_or(AssetLoadError::NotFound(asset_name.to_owned()))?;
+        let (desc, slot) = self
+            .assets
+            .get_mut(&asset_id)
+            .ok_or(AssetLoadError::NotFound(asset_name.to_owned()))?;
         let source_file = desc.source_file;
 
         if desc.asset_type != T::ASSET_TYPE {
@@ -211,8 +234,10 @@ impl AssetLibrary {
             },
         }?;
 
-        let (_, slot) =
-            self.assets.get_mut(&asset_id).ok_or(AssetLoadError::NotFound(asset_name.to_owned()))?;
+        let (_, slot) = self
+            .assets
+            .get_mut(&asset_id)
+            .ok_or(AssetLoadError::NotFound(asset_name.to_owned()))?;
         *slot = AssetSlot::Loaded(Box::new(
             T::load(cooked_asset, resources).map_err(|err| AssetLoadError::Other(Box::new(err)))?,
         ));

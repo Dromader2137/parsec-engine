@@ -1,13 +1,9 @@
-use std::{
-    collections::{BTreeSet, HashMap},
-    path::Path,
-    time::SystemTime,
-};
+use std::{collections::BTreeSet, path::Path, time::SystemTime};
 
 use crate::assets::{
     Asset, AssetId,
-    description::{AssetDescription, combine_into_asset_name, cooked_path},
-    library::{AssetAddError, AssetCookError, AssetSlot},
+    description::{combine_into_asset_name, cooked_path},
+    library::AssetCookError,
 };
 
 pub struct AssetCookContext<'a> {
