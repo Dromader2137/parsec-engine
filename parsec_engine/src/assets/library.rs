@@ -84,7 +84,7 @@ pub enum AssetCookError {
 #[derive(Debug, thiserror::Error)]
 #[non_exhaustive]
 pub enum AssetAddError {
-    #[error("duplicated name '{0}'")]
+    #[error("duplicate name '{0}'")]
     Duplicate(String),
     #[error("invalid name '{0}'")]
     InvalidName(String),
@@ -96,14 +96,11 @@ type SourceFileHandlerFn = fn(&Path, AssetCookContext) -> Result<(), AssetCookEr
 struct CookedAssetBundle<T: Asset> {
     timestamp: u128,
     hash: u128,
-    dependencies: Vec<String>,
     data: T::Cooked,
 }
 
 impl<T: Asset> CookedAssetBundle<T> {
-    fn new(timestamp: u128, hash: u128, dependencies: Vec<String>, data: T::Cooked) -> Self {
-        Self { timestamp, hash, dependencies, data }
-    }
+    fn new(timestamp: u128, hash: u128, data: T::Cooked) -> Self { Self { timestamp, hash, data } }
 }
 
 #[derive(Debug)]
@@ -158,7 +155,7 @@ impl AssetLibrary {
         self.names.get(asset_name).cloned()
     }
 
-    fn cook_source_file(&mut self, path: &Path) -> Result<(), AssetCookError> {
+    fn cook_source_file(&self, path: &Path) -> Result<(), AssetCookError> {
         let extension = path
             .extension()
             .and_then(|x| x.to_str())
@@ -173,25 +170,38 @@ impl AssetLibrary {
         handler(path, AssetCookContext::new(path))
     }
 
-    fn read_cooked_asset<T: Asset>(
-        &self,
-        asset_name: &str,
-    ) -> Result<(u128, T::Cooked), AssetLoadError> {
-        let cooked_path = cooked_path(asset_name);
-        if !cooked_path.is_file() {
-            Err(AssetLoadError::CookedFileNotFound(asset_name.to_owned()))?
-        }
-        let bytes = std::fs::read(&cooked_path)?;
-        let deserialized = postcard::from_bytes(&bytes)?;
-        Ok(deserialized)
-    }
-
     fn check_last_modification(&self, source_file: &Path) -> Result<u128, AssetLoadError> {
         let source_file_meta = std::fs::metadata(source_file)?;
         let source_modified = source_file_meta.modified()?;
         let source_modified_duration =
             source_modified.duration_since(SystemTime::UNIX_EPOCH)?.as_millis();
         Ok(source_modified_duration)
+    }
+
+    fn read_cooked_asset<T: Asset>(
+        &mut self,
+        asset_name: &str,
+        source_file: &Path,
+    ) -> Result<CookedAssetBundle<T>, AssetError> {
+        let cooked_path = cooked_path(asset_name);
+        let last_modification = self.check_last_modification(&source_file)?;
+        let mut newly_cooked = false;
+        if !cooked_path.exists() {
+            self.cook_source_file(source_file)?;
+            newly_cooked = true;
+        }
+        if !cooked_path.is_file() {
+            Err(AssetLoadError::CookedFileNotFound(asset_name.to_owned()))?
+        }
+        let bytes = std::fs::read(&cooked_path).map_err(AssetLoadError::IO)?;
+        let mut deserialized: CookedAssetBundle<T> =
+            postcard::from_bytes(&bytes).map_err(AssetLoadError::Parse)?;
+        if !newly_cooked && deserialized.timestamp != last_modification {
+            self.cook_source_file(source_file)?;
+            let bytes = std::fs::read(&cooked_path).map_err(AssetLoadError::IO)?;
+            deserialized = postcard::from_bytes(&bytes).map_err(AssetLoadError::Parse)?;
+        }
+        Ok(deserialized)
     }
 
     pub fn load<T: Asset>(
@@ -207,41 +217,26 @@ impl AssetLibrary {
             .assets
             .get_mut(&asset_id)
             .ok_or(AssetLoadError::NotFound(asset_name.to_owned()))?;
-        let source_file = desc.source_file;
+        let source_file = &desc.source_file.clone();
 
         if desc.asset_type != T::ASSET_TYPE {
             Err(AssetLoadError::TypeMismatch(asset_name.to_owned()))?;
         }
 
-        if matches!(slot, AssetSlot::Loaded(_)) {
-            return Ok(AssetHandle::new(asset_id));
+        if let AssetSlot::Loaded(_) = slot {
+            Ok(AssetHandle::new(asset_id))
+        } else {
+            let cooked = self.read_cooked_asset::<T>(asset_name, source_file)?;
+            let (_, slot) = self
+                .assets
+                .get_mut(&asset_id)
+                .ok_or(AssetLoadError::NotFound(asset_name.to_owned()))?;
+            *slot = AssetSlot::Loaded(Box::new(
+                T::load(cooked.data, resources)
+                    .map_err(|err| AssetLoadError::Other(Box::new(err)))?,
+            ));
+            Ok(AssetHandle::new(asset_id))
         }
-
-        let last_modification = self.check_last_modification(&source_file)?;
-        let (_, cooked_asset) = match self.read_cooked_asset::<T>(asset_name) {
-            Err(AssetLoadError::CookedFileNotFound(_)) => {
-                self.cook_source_file(&source_file)?;
-                self.read_cooked_asset::<T>(asset_name)
-            },
-            Err(err) => Err(err),
-            Ok((ts, val)) => {
-                if ts == last_modification {
-                    Ok((ts, val))
-                } else {
-                    self.cook_source_file(&source_file)?;
-                    self.read_cooked_asset::<T>(asset_name)
-                }
-            },
-        }?;
-
-        let (_, slot) = self
-            .assets
-            .get_mut(&asset_id)
-            .ok_or(AssetLoadError::NotFound(asset_name.to_owned()))?;
-        *slot = AssetSlot::Loaded(Box::new(
-            T::load(cooked_asset, resources).map_err(|err| AssetLoadError::Other(Box::new(err)))?,
-        ));
-        Ok(AssetHandle::new(asset_id))
     }
 
     pub fn cook_all(&mut self) -> Result<(), AssetError> {
