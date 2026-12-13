@@ -1,4 +1,4 @@
-use crate::assets::Asset;
+use crate::{assets::{Asset, library::AssetLibrary}, ecs::resources::Resources};
 
 #[derive(Debug)]
 pub struct MaterialInput {
@@ -39,7 +39,7 @@ impl Asset for Material {
         
     }
 
-    fn load(cooked: Self::Cooked, resources: &mut crate::ecs::resources::Resources) -> Result<Self, Self::LoadError> {
+    fn load(cooked: Self::Cooked, _assets: &mut AssetLibrary, resources: &mut Resources) -> Result<Self, Self::LoadError> {
         
     }
 }

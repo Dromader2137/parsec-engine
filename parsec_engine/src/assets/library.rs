@@ -227,14 +227,13 @@ impl AssetLibrary {
             Ok(AssetHandle::new(asset_id))
         } else {
             let cooked = self.read_cooked_asset::<T>(asset_name, source_file)?;
+            let loaded = T::load(cooked.data, self, resources)
+                .map_err(|err| AssetLoadError::Other(Box::new(err)))?;
             let (_, slot) = self
                 .assets
                 .get_mut(&asset_id)
                 .ok_or(AssetLoadError::NotFound(asset_name.to_owned()))?;
-            *slot = AssetSlot::Loaded(Box::new(
-                T::load(cooked.data, resources)
-                    .map_err(|err| AssetLoadError::Other(Box::new(err)))?,
-            ));
+            *slot = AssetSlot::Loaded(Box::new(loaded));
             Ok(AssetHandle::new(asset_id))
         }
     }

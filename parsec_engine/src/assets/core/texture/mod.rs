@@ -1,9 +1,7 @@
 pub mod png;
 
 use crate::{
-    assets::Asset,
-    ecs::resources::Resources,
-    graphics::{
+    assets::{Asset, library::AssetLibrary}, ecs::resources::Resources, graphics::{
         ActiveGraphicsBackend,
         buffer::{BufferBuilder, BufferContent, BufferError, BufferUsage},
         image::{
@@ -11,9 +9,7 @@ use crate::{
             ImageViewHandle,
         },
         sampler::SamplerHandle,
-    },
-    math::uvec::Vec2u,
-    renderer::integrated_image::{IntegratedImage, IntegratedImageBuilder, IntegratedImageError},
+    }, math::uvec::Vec2u, renderer::integrated_image::{IntegratedImage, IntegratedImageBuilder, IntegratedImageError},
 };
 
 pub struct TextureInput {
@@ -69,7 +65,7 @@ impl Asset for Texture {
         Ok(TextureCooked { width, height, pixel_data })
     }
 
-    fn load(cooked: Self::Cooked, resources: &mut Resources) -> Result<Self, Self::LoadError> {
+    fn load(cooked: Self::Cooked, _assets: &mut AssetLibrary, resources: &mut Resources) -> Result<Self, Self::LoadError> {
         let mut backend = resources
             .get_mut::<ActiveGraphicsBackend>()
             .ok_or(TextureLoadError::GraphicsBackendNotFound)?;
