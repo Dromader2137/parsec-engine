@@ -27,8 +27,8 @@ use crate::{
 pub struct RendererShadows {
     vertex_shader: ShaderModule,
     fragment_shader: ShaderModule,
-    pub material_base: MaterialBase,
-    pub material: MaterialData,
+    material_base: MaterialBase,
+    material: MaterialData,
     pub renderpass: Renderpass,
     pub framebuffer: Framebuffer,
     shadow_texture: IntegratedImage,
@@ -204,5 +204,13 @@ impl RendererShadows {
         self.fragment_shader.destroy(backend)?;
         self.vertex_shader.destroy(backend)?;
         Ok(())
+    }
+
+    pub(crate) fn material(&self) -> &MaterialData {
+        &self.material
+    }
+
+    pub(crate) fn material_base(&self) -> &MaterialBase {
+        &self.material_base
     }
 }

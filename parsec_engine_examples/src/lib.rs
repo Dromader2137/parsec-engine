@@ -1,23 +1,34 @@
 use parsec_engine::{
-    app::App, assets::core::{
-        material::{Material, ron::MaterialRonFileHandler}, mesh::{Mesh, obj::ObjFileHandler}, shader::
-            file_handler::{FragmentShaderFileHandler, VertexShaderFileHandler}, texture::png::PngFileHandler,
-    }, ctx::Ctx, ecs::{
+    app::App,
+    assets::core::{
+        material::{Material, ron::MaterialRonFileHandler},
+        mesh::{Mesh, obj::ObjFileHandler},
+        shader::file_handler::{FragmentShaderFileHandler, VertexShaderFileHandler},
+        texture::png::PngFileHandler,
+    },
+    ctx::Ctx,
+    ecs::{
         system::SystemTrigger,
         world::{component::Component, fetch::Mut},
-    }, error::{NoneToErr, SystemError}, graphics::
-        window::Window, input::{Input, InputBundle}, math::{quat::Quat, vec::Vec3f}, renderer::{
+    },
+    error::{NoneToErr, SystemError},
+    graphics::window::Window,
+    input::{Input, InputBundle},
+    math::{quat::Quat, vec::Vec3f},
+    renderer::{
         components::{
             camera::Camera, light::Light, mesh_renderer::MeshRenderer, transform::Transform,
         },
         graphics_bundle::GraphicsBundle,
-    }, time::{Time, TimeBundle},
+    },
+    time::{Time, TimeBundle},
 };
 use parsec_engine_vulkan::VulkanBackend;
 
 fn game_startup(ctx: Ctx) -> Result<(), SystemError> {
     let mesh_handle = ctx.assets.load::<Mesh>("Cube@test.obj#mesh", ctx.resources)?;
-    let material_handle = ctx.assets.load::<Material>("@lit.material.ron#material", ctx.resources)?;
+    let material_handle =
+        ctx.assets.load::<Material>("@lit.material.ron#material", ctx.resources)?;
 
     ctx.world.spawn((
         Camera::new(40.0_f32.to_radians(), 0.1, 100.0),

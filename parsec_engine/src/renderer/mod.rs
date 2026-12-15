@@ -328,8 +328,8 @@ fn try_render(ctx: Ctx) -> Result<(), RendererError> {
                 transform,
                 ..
             }) => {
-                let material = &shadows.material;
-                let material_base = &shadows.material_base;
+                let material = shadows.material();
+                let material_base = shadows.material_base();
                 let mesh = meshes_data.get(*mesh).ok_or(RendererError::MeshDataNotFound(*mesh))?;
                 let camera =
                     cameras_data.get(*camera).ok_or(RendererError::CameraDataNotFound(*camera))?;

@@ -18,7 +18,7 @@ use crate::{
     utils::{IdType, identifiable::Identifiable},
 };
 
-pub struct MaterialBase {
+pub(crate) struct MaterialBase {
     material_base_id: IdType,
     pipeline: Pipeline,
     resource_layouts: Vec<PipelineResourceLayout>,
@@ -26,7 +26,7 @@ pub struct MaterialBase {
 
 create_counter! {ID_COUNTER}
 impl MaterialBase {
-    pub fn new(
+    pub(crate) fn new(
         backend: &mut ActiveGraphicsBackend,
         vertex_shader: ShaderHandle,
         fragment_shader: ShaderHandle,
@@ -53,11 +53,9 @@ impl MaterialBase {
         Ok(MaterialBase { material_base_id: ID_COUNTER.next(), pipeline, resource_layouts })
     }
 
-    pub fn id(&self) -> u32 { self.material_base_id }
+    pub(crate) fn id(&self) -> u32 { self.material_base_id }
 
-    pub fn resource_layouts(&self) -> &[PipelineResourceLayout] { &self.resource_layouts }
-
-    pub fn destroy(mut self, backend: &mut ActiveGraphicsBackend) -> Result<(), PipelineError> {
+    pub(crate) fn destroy(mut self, backend: &mut ActiveGraphicsBackend) -> Result<(), PipelineError> {
         self.pipeline.destroy(backend)?;
         for layout in self.resource_layouts.drain(0..self.resource_layouts.len()) {
             layout.destroy(backend)?;
@@ -70,7 +68,7 @@ impl Identifiable for MaterialBase {
     fn id(&self) -> IdType { self.id() }
 }
 
-pub enum MaterialPipelineBinding {
+pub(crate) enum MaterialPipelineBinding {
     Model,
     View,
     Projection,
@@ -79,7 +77,7 @@ pub enum MaterialPipelineBinding {
     Generic(PipelineResourceHandle),
 }
 
-pub struct MaterialData {
+pub(crate) struct MaterialData {
     material_id: IdType,
     material_base_id: IdType,
     resources: Vec<MaterialPipelineBinding>,
@@ -87,7 +85,7 @@ pub struct MaterialData {
 
 create_counter! {ID_COUNTER_MAT}
 impl MaterialData {
-    pub fn new(
+    pub(crate) fn new(
         material_base: &MaterialBase,
         material_resrouces: Vec<MaterialPipelineBinding>,
     ) -> MaterialData {
@@ -99,7 +97,7 @@ impl MaterialData {
     }
 
     #[allow(clippy::too_many_arguments)]
-    pub fn bind(
+    pub(crate) fn bind(
         &self,
         command_list: &mut CommandList,
         material_base: &MaterialBase,
@@ -123,7 +121,7 @@ impl MaterialData {
         }
     }
 
-    pub fn material_base_id(&self) -> u32 { self.material_base_id }
+    pub(crate) fn material_base_id(&self) -> u32 { self.material_base_id }
 }
 
 impl Identifiable for MaterialData {
