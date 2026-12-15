@@ -100,6 +100,8 @@ pub enum RendererError {
     World(#[from] WorldError),
     #[error(transparent)]
     Resource(#[from] ResourceError),
+    #[error("material asset not loaded")]
+    MaterialAssetNotLoaded,
 }
 
 fn get_resource<R: ResourceMarker>(

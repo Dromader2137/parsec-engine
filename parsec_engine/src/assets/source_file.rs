@@ -3,7 +3,7 @@ use std::{collections::BTreeSet, path::Path, time::SystemTime};
 use crate::assets::{
     Asset, AssetId,
     description::{combine_into_asset_name, cooked_path},
-    library::AssetCookError,
+    library::{AssetCookError, CookedAssetBundle},
 };
 
 pub struct AssetCookContext<'a> {
@@ -29,8 +29,9 @@ impl<'a> AssetCookContext<'a> {
         let source_modified = source_file.modified()?;
         let source_modified_duration =
             source_modified.duration_since(SystemTime::UNIX_EPOCH)?.as_millis();
-        let bytes = postcard::to_stdvec(&(
+        let bytes = postcard::to_stdvec(&CookedAssetBundle::<T>::new(
             source_modified_duration,
+            0,
             T::cook(input).map_err(|err| AssetCookError::Other(Box::new(err)))?,
         ))?;
         if let Some(dir) = path.parent() {

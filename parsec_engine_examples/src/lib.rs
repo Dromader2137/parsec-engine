@@ -1,106 +1,23 @@
 use parsec_engine::{
     app::App, assets::core::{
-        mesh::{Mesh, obj::ObjFileHandler},
-        shader::{
-            Shader,
-            file_handler::{FragmentShaderFileHandler, VertexShaderFileHandler},
-        },
-        texture::{Texture, png::PngFileHandler},
+        material::{Material, ron::MaterialRonFileHandler}, mesh::{Mesh, obj::ObjFileHandler}, shader::
+            file_handler::{FragmentShaderFileHandler, VertexShaderFileHandler}, texture::png::PngFileHandler,
     }, ctx::Ctx, ecs::{
         system::SystemTrigger,
         world::{component::Component, fetch::Mut},
-    }, error::{NoneToErr, SystemError}, graphics::{
-        ActiveGraphicsBackend,
-        pipeline::{
-            DefaultVertex, PipelineBindingType, PipelineCullingMode, PipelineOptions,
-            PipelineResourceBindingLayout, PipelineResourceLayoutBuilder, PipelineShaderStage,
-        },
-        window::Window,
-    }, input::{Input, InputBundle}, math::{quat::Quat, vec::Vec3f}, renderer::{
-        RendererMainRenderpass,
+    }, error::{NoneToErr, SystemError}, graphics::
+        window::Window, input::{Input, InputBundle}, math::{quat::Quat, vec::Vec3f}, renderer::{
         components::{
             camera::Camera, light::Light, mesh_renderer::MeshRenderer, transform::Transform,
         },
         graphics_bundle::GraphicsBundle,
-        material_data::{MaterialBase, MaterialData, MaterialPipelineBinding},
-    }, time::{Time, TimeBundle}, utils::identifiable::IdStore,
+    }, time::{Time, TimeBundle},
 };
 use parsec_engine_vulkan::VulkanBackend;
 
 fn game_startup(ctx: Ctx) -> Result<(), SystemError> {
-    let vertex_shader =
-        ctx.assets.load::<Shader>("main@shaders/simple.vert#shader", ctx.resources)?;
-    let fragment_shader =
-        ctx.assets.load::<Shader>("main@shaders/multilight.frag#shader", ctx.resources)?;
     let mesh_handle = ctx.assets.load::<Mesh>("Cube@test.obj#mesh", ctx.resources)?;
-    let texture_handle = ctx.assets.load::<Texture>("@test.png#texture", ctx.resources)?;
-
-    let mut backend = ctx.resources.get_mut::<ActiveGraphicsBackend>().to_err()?;
-    let mut materials = ctx.resources.get_mut::<IdStore<MaterialData>>().to_err()?;
-    let mut material_bases = ctx.resources.get_mut::<IdStore<MaterialBase>>().to_err()?;
-    let renderpass = ctx.resources.get::<RendererMainRenderpass>().to_err()?;
-
-    let material_base = MaterialBase::new(
-        &mut backend,
-        vertex_shader.resolve(ctx.assets).to_err()?.module.handle(),
-        fragment_shader.resolve(ctx.assets).to_err()?.module.handle(),
-        renderpass.0.handle(),
-        vec![
-            vec![
-                PipelineResourceBindingLayout::new(PipelineBindingType::UniformBuffer, &[
-                    PipelineShaderStage::Vertex,
-                ]),
-                PipelineResourceBindingLayout::new(PipelineBindingType::UniformBuffer, &[
-                    PipelineShaderStage::Vertex,
-                ]),
-                PipelineResourceBindingLayout::new(PipelineBindingType::UniformBuffer, &[
-                    PipelineShaderStage::Vertex,
-                ]),
-            ],
-            vec![PipelineResourceBindingLayout::new(PipelineBindingType::UniformBuffer, &[
-                PipelineShaderStage::Vertex,
-            ])],
-            vec![PipelineResourceBindingLayout::new(PipelineBindingType::UniformBuffer, &[
-                PipelineShaderStage::Vertex,
-            ])],
-            vec![PipelineResourceBindingLayout::new(PipelineBindingType::StorageBuffer, &[
-                PipelineShaderStage::Fragment,
-                PipelineShaderStage::Vertex,
-            ])],
-            vec![PipelineResourceBindingLayout::new(PipelineBindingType::TextureSampler, &[
-                PipelineShaderStage::Fragment,
-            ])],
-            vec![PipelineResourceBindingLayout::new(PipelineBindingType::TextureSampler, &[
-                PipelineShaderStage::Fragment,
-            ])],
-        ],
-        PipelineOptions::new::<DefaultVertex>(PipelineCullingMode::CullBack),
-    )?;
-
-    let texture = texture_handle.resolve(ctx.assets).to_err()?;
-    let texture_binding = PipelineResourceLayoutBuilder::new()
-        .bindings(&[PipelineResourceBindingLayout::new(PipelineBindingType::TextureSampler, &[
-            PipelineShaderStage::Fragment,
-        ])])
-        .build(&mut backend)
-        .unwrap()
-        .create_resource(&mut backend)
-        .unwrap();
-    backend
-        .bind_sampler(texture_binding.handle(), texture.sampler_handle(), texture.view_handle(), 0)
-        .unwrap();
-
-    let material = MaterialData::new(&material_base, vec![
-        MaterialPipelineBinding::Model,
-        MaterialPipelineBinding::View,
-        MaterialPipelineBinding::Projection,
-        MaterialPipelineBinding::Light,
-        MaterialPipelineBinding::Generic(texture_binding.handle()),
-        MaterialPipelineBinding::ShadowMap,
-    ]);
-
-    material_bases.push(material_base);
-    let material_id = materials.push(material);
+    let material_handle = ctx.assets.load::<Material>("@lit.material.ron#material", ctx.resources)?;
 
     ctx.world.spawn((
         Camera::new(40.0_f32.to_radians(), 0.1, 100.0),
@@ -109,7 +26,7 @@ fn game_startup(ctx: Ctx) -> Result<(), SystemError> {
     ))?;
     ctx.world.spawn((
         Transform::new(Vec3f::ZERO, Vec3f::ONE, Quat::IDENTITY),
-        MeshRenderer::new(mesh_handle, material_id),
+        MeshRenderer::new(mesh_handle, material_handle),
     ))?;
     ctx.world.spawn((
         Transform::new(Vec3f::ONE * 20.0, Vec3f::ONE, Quat::IDENTITY),
@@ -185,11 +102,13 @@ pub fn prepare_app() -> Result<App, SystemError> {
     app.assets.add_source_file_handler::<FragmentShaderFileHandler>();
     app.assets.add_source_file_handler::<ObjFileHandler>();
     app.assets.add_source_file_handler::<PngFileHandler>();
+    app.assets.add_source_file_handler::<MaterialRonFileHandler>();
     app.assets.add_asset("main@shaders/simple.vert#shader")?;
     app.assets.add_asset("main@shaders/flat.frag#shader")?;
     app.assets.add_asset("main@shaders/multilight.frag#shader")?;
     app.assets.add_asset("Cube@test.obj#mesh")?;
     app.assets.add_asset("@test.png#texture")?;
+    app.assets.add_asset("@lit.material.ron#material")?;
     app.systems.add_bundle(GraphicsBundle::<VulkanBackend>::default());
     app.systems.add_bundle(InputBundle);
     app.systems.add_bundle(TimeBundle);

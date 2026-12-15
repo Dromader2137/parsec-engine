@@ -52,13 +52,13 @@ pub enum AssetLoadError {
     CookedFileNotFound(String),
     #[error("asset is of a different type than requested")]
     TypeMismatch(String),
-    #[error(transparent)]
+    #[error("io error: {0}")]
     IO(#[from] std::io::Error),
     #[error(transparent)]
     Time(#[from] std::time::SystemTimeError),
-    #[error(transparent)]
+    #[error("parse error: {0}")]
     Parse(#[from] postcard::Error),
-    #[error(transparent)]
+    #[error("other error: {0}")]
     Other(Box<dyn std::error::Error + Send + Sync + 'static>),
 }
 
@@ -93,14 +93,14 @@ pub enum AssetAddError {
 type SourceFileHandlerFn = fn(&Path, AssetCookContext) -> Result<(), AssetCookError>;
 
 #[derive(Debug, serde::Serialize, serde::Deserialize)]
-struct CookedAssetBundle<T: Asset> {
+pub(super) struct CookedAssetBundle<T: Asset> {
     timestamp: u128,
     hash: u128,
     data: T::Cooked,
 }
 
 impl<T: Asset> CookedAssetBundle<T> {
-    fn new(timestamp: u128, hash: u128, data: T::Cooked) -> Self { Self { timestamp, hash, data } }
+    pub(super) fn new(timestamp: u128, hash: u128, data: T::Cooked) -> Self { Self { timestamp, hash, data } }
 }
 
 #[derive(Debug)]
@@ -119,7 +119,7 @@ pub(super) fn add_asset(
     if names.contains_key(asset_name) {
         return Err(AssetAddError::Duplicate(asset_name.to_owned()));
     }
-    let description = AssetDescription::from_name(&asset_name)
+    let description = AssetDescription::from_name(asset_name)
         .ok_or(AssetAddError::InvalidName(asset_name.to_owned()))?;
     let id = AssetId(assets.len() as u64);
     let slot = AssetSlot::Unloaded;
@@ -157,9 +157,11 @@ impl AssetLibrary {
 
     fn cook_source_file(&self, path: &Path) -> Result<(), AssetCookError> {
         let extension = path
-            .extension()
+            .file_name()
             .and_then(|x| x.to_str())
-            .ok_or(AssetCookError::InvalidExtension(path.to_owned()))?;
+            .and_then(|x| x.split_once("."))
+            .ok_or(AssetCookError::InvalidExtension(path.to_owned()))?
+            .1;
         let handler = self
             .source_file_handlers
             .get(extension)
@@ -184,7 +186,7 @@ impl AssetLibrary {
         source_file: &Path,
     ) -> Result<CookedAssetBundle<T>, AssetError> {
         let cooked_path = cooked_path(asset_name);
-        let last_modification = self.check_last_modification(&source_file)?;
+        let last_modification = self.check_last_modification(source_file)?;
         let mut newly_cooked = false;
         if !cooked_path.exists() {
             self.cook_source_file(source_file)?;
