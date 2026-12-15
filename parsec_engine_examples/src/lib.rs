@@ -29,6 +29,10 @@ fn game_startup(ctx: Ctx) -> Result<(), SystemError> {
         MeshRenderer::new(mesh_handle, material_handle),
     ))?;
     ctx.world.spawn((
+        Transform::new(Vec3f::ONE * 5.0, Vec3f::ONE * 0.3, Quat::IDENTITY),
+        MeshRenderer::new(mesh_handle, material_handle),
+    ))?;
+    ctx.world.spawn((
         Transform::new(Vec3f::ONE * 20.0, Vec3f::ONE, Quat::IDENTITY),
         Light::new(
             Vec3f::new(-1.0, -1.0, -1.0).normalize(),
@@ -89,7 +93,7 @@ fn camera_controller(ctx: Ctx) -> Result<(), SystemError> {
             transform.position += Vec3f::DOWN * rotation * time.delta_time() * movement_speed;
         }
         if input.keys.is_pressed("c") {
-            window.toggle_cursor_lock().unwrap();
+            window.toggle_cursor_lock()?;
             window.toggle_cursor_visibility();
         }
     }

@@ -3,8 +3,8 @@ use crate::{
         buffer::{Buffer, BufferContent, BufferHandle, BufferUsage},
         command_list::CommandList,
         framebuffer::{Framebuffer, FramebufferHandle},
-        gpu_cpu_fence::GpuToCpuFence,
-        gpu_gpu_fence::GpuToGpuFence,
+        gpu_cpu_fence::GpuCpuFence,
+        gpu_semaphore::GpuSemaphore,
         image::{
             Image, ImageAspect, ImageFormat, ImageHandle, ImageUsage, ImageView, ImageViewHandle,
         },
@@ -112,19 +112,19 @@ pub trait GraphicsBackend: Send + Sync + 'static {
     fn submit_commands(
         &mut self,
         command_list: &CommandList,
-        wait_fence: &[GpuToGpuFence],
-        signal_fence: &[GpuToGpuFence],
-        signal_fence: GpuToCpuFence,
+        wait_fence: &[GpuSemaphore],
+        signal_semaphore: &[GpuSemaphore],
+        signal_fence: GpuCpuFence,
     ) -> Result<(), BackendError>;
 
     // Frame handling
 
     fn handle_resize(&mut self, window: &Window) -> Result<(), BackendError>;
     fn present_images(&mut self) -> Vec<ImageHandle>;
-    fn start_frame(&mut self, signal_fence: GpuToGpuFence) -> Result<u32, BackendError>;
+    fn start_frame(&mut self, signal_fence: GpuSemaphore) -> Result<u32, BackendError>;
     fn end_frame(
         &mut self,
-        wait_fence: &[GpuToGpuFence],
+        wait_fence: &[GpuSemaphore],
         present_image_index: u32,
     ) -> Result<(), BackendError>;
 
@@ -168,11 +168,11 @@ pub trait GraphicsBackend: Send + Sync + 'static {
 
     // Sync
 
-    fn create_gpu_to_cpu_fence(&mut self, signaled: bool) -> Result<GpuToCpuFence, BackendError>;
-    fn wait_gpu_to_cpu_fence(&mut self, fence: GpuToCpuFence) -> Result<(), BackendError>;
-    fn reset_gpu_to_cpu_fence(&mut self, fence: GpuToCpuFence) -> Result<(), BackendError>;
-    fn delete_gpu_to_cpu_fence(&mut self, fence: GpuToCpuFence) -> Result<(), BackendError>;
+    fn create_gpu_to_cpu_fence(&mut self, signaled: bool) -> Result<GpuCpuFence, BackendError>;
+    fn wait_gpu_to_cpu_fence(&mut self, fence: GpuCpuFence) -> Result<(), BackendError>;
+    fn reset_gpu_to_cpu_fence(&mut self, fence: GpuCpuFence) -> Result<(), BackendError>;
+    fn delete_gpu_to_cpu_fence(&mut self, fence: GpuCpuFence) -> Result<(), BackendError>;
 
-    fn create_gpu_to_gpu_fence(&mut self) -> Result<GpuToGpuFence, BackendError>;
-    fn delete_gpu_to_gpu_fence(&mut self, fence: GpuToGpuFence) -> Result<(), BackendError>;
+    fn create_gpu_to_gpu_fence(&mut self) -> Result<GpuSemaphore, BackendError>;
+    fn delete_gpu_to_gpu_fence(&mut self, fence: GpuSemaphore) -> Result<(), BackendError>;
 }

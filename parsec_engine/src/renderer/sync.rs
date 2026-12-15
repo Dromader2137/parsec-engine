@@ -1,15 +1,15 @@
 use crate::graphics::{
-    ActiveGraphicsBackend, backend::BackendError, gpu_cpu_fence::GpuToCpuFence,
-    gpu_gpu_fence::GpuToGpuFence,
+    ActiveGraphicsBackend, backend::BackendError, gpu_cpu_fence::GpuCpuFence,
+    gpu_semaphore::GpuSemaphore,
 };
 
 pub struct RendererFrameSync {
-    pub command_buffer_fence: GpuToCpuFence,
-    pub image_available_semaphore: GpuToGpuFence,
+    pub command_buffer_fence: GpuCpuFence,
+    pub image_available_semaphore: GpuSemaphore,
 }
 
 pub struct RendererImageSync {
-    pub rendering_complete_semaphore: GpuToGpuFence,
+    pub rendering_complete_semaphore: GpuSemaphore,
 }
 
 impl RendererFrameSync {

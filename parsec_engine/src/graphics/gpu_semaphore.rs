@@ -1,19 +1,19 @@
 use crate::graphics::backend::BackendError;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub struct GpuToGpuFence {
+pub struct GpuSemaphore {
     id: u32,
 }
 
-impl GpuToGpuFence {
-    pub fn new(id: u32) -> GpuToGpuFence { GpuToGpuFence { id } }
+impl GpuSemaphore {
+    pub fn new(id: u32) -> GpuSemaphore { GpuSemaphore { id } }
 
     pub fn id(&self) -> u32 { self.id }
 }
 
 #[derive(Debug, thiserror::Error)]
 #[non_exhaustive]
-pub enum GpuToGpuFenceError {
+pub enum GpuSemaphoreError {
     #[error(transparent)]
     Backend(#[from] BackendError),
 }

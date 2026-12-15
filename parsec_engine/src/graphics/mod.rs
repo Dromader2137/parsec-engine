@@ -37,7 +37,7 @@ pub mod buffer;
 pub mod command_list;
 pub mod framebuffer;
 pub mod gpu_cpu_fence;
-pub mod gpu_gpu_fence;
+pub mod gpu_semaphore;
 pub mod image;
 pub mod pipeline;
 pub mod renderpass;

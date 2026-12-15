@@ -11,8 +11,8 @@ use parsec_engine::{
         buffer::{Buffer, BufferContent, BufferHandle, BufferUsage},
         command_list::{Command, CommandList},
         framebuffer::{Framebuffer, FramebufferHandle},
-        gpu_cpu_fence::GpuToCpuFence,
-        gpu_gpu_fence::GpuToGpuFence,
+        gpu_cpu_fence::GpuCpuFence,
+        gpu_semaphore::GpuSemaphore,
         image::{
             Image, ImageAspect, ImageFormat, ImageHandle, ImageUsage, ImageView, ImageViewHandle,
         },
@@ -580,9 +580,9 @@ impl GraphicsBackend for VulkanBackend {
     fn submit_commands(
         &mut self,
         command_list: &CommandList,
-        wait_semaphores: &[GpuToGpuFence],
-        signal_semaphores: &[GpuToGpuFence],
-        signal_fence: GpuToCpuFence,
+        wait_semaphores: &[GpuSemaphore],
+        signal_semaphores: &[GpuSemaphore],
+        signal_fence: GpuCpuFence,
     ) -> Result<(), BackendError> {
         let command_buffer = self
             .command_buffers
@@ -695,7 +695,7 @@ impl GraphicsBackend for VulkanBackend {
         self.swapchain.swapchain_image_ids().iter().map(|x| ImageHandle::new(*x)).collect()
     }
 
-    fn start_frame(&mut self, signal_semaphore: GpuToGpuFence) -> Result<u32, BackendError> {
+    fn start_frame(&mut self, signal_semaphore: GpuSemaphore) -> Result<u32, BackendError> {
         let ss = self
             .semaphores
             .get(&signal_semaphore.id())
@@ -709,7 +709,7 @@ impl GraphicsBackend for VulkanBackend {
 
     fn end_frame(
         &mut self,
-        wait_semaphores: &[GpuToGpuFence],
+        wait_semaphores: &[GpuSemaphore],
         present_image_index: u32,
     ) -> Result<(), BackendError> {
         let ws = wait_semaphores
@@ -861,37 +861,37 @@ impl GraphicsBackend for VulkanBackend {
         Ok(())
     }
 
-    fn create_gpu_to_cpu_fence(&mut self, signaled: bool) -> Result<GpuToCpuFence, BackendError> {
+    fn create_gpu_to_cpu_fence(&mut self, signaled: bool) -> Result<GpuCpuFence, BackendError> {
         let fence = VulkanFence::new(&self.device, signaled).map_err(BackendError::new)?;
         let fence_id = fence.id();
         self.fences.insert(fence_id, fence);
-        Ok(GpuToCpuFence::new(fence_id))
+        Ok(GpuCpuFence::new(fence_id))
     }
 
-    fn wait_gpu_to_cpu_fence(&mut self, fence: GpuToCpuFence) -> Result<(), BackendError> {
+    fn wait_gpu_to_cpu_fence(&mut self, fence: GpuCpuFence) -> Result<(), BackendError> {
         let fence = self.fences.get(&fence.id()).ok_or(VulkanBackendError::NotFound("fence"))?;
         fence.wait(&self.device).map_err(BackendError::new)
     }
 
-    fn reset_gpu_to_cpu_fence(&mut self, fence: GpuToCpuFence) -> Result<(), BackendError> {
+    fn reset_gpu_to_cpu_fence(&mut self, fence: GpuCpuFence) -> Result<(), BackendError> {
         let fence = self.fences.get(&fence.id()).ok_or(VulkanBackendError::NotFound("fence"))?;
         fence.reset(&self.device).map_err(BackendError::new)
     }
 
-    fn delete_gpu_to_cpu_fence(&mut self, fence: GpuToCpuFence) -> Result<(), BackendError> {
+    fn delete_gpu_to_cpu_fence(&mut self, fence: GpuCpuFence) -> Result<(), BackendError> {
         let fence = self.fences.remove(&fence.id()).ok_or(VulkanBackendError::NotFound("fence"))?;
         fence.destroy(&self.device);
         Ok(())
     }
 
-    fn create_gpu_to_gpu_fence(&mut self) -> Result<GpuToGpuFence, BackendError> {
+    fn create_gpu_to_gpu_fence(&mut self) -> Result<GpuSemaphore, BackendError> {
         let semaphore = VulkanSemaphore::new(&self.device).map_err(BackendError::new)?;
         let semaphore_id = semaphore.id();
         self.semaphores.insert(semaphore_id, semaphore);
-        Ok(GpuToGpuFence::new(semaphore_id))
+        Ok(GpuSemaphore::new(semaphore_id))
     }
 
-    fn delete_gpu_to_gpu_fence(&mut self, semaphore: GpuToGpuFence) -> Result<(), BackendError> {
+    fn delete_gpu_to_gpu_fence(&mut self, semaphore: GpuSemaphore) -> Result<(), BackendError> {
         let semaphore = self
             .semaphores
             .remove(&semaphore.id())
