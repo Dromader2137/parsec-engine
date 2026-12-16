@@ -6,7 +6,7 @@ use crate::{
         core::{shader::Shader, texture::Texture},
         library::{AssetHandle, AssetLibrary},
     }, ecs::resources::Resources, error::{NoneErr, NoneToErr}, graphics::{
-        ActiveGraphicsBackend, backend::BackendError, pipeline::{
+        ActiveGraphicsBackend, pipeline::{
             DefaultVertex, PipelineBindingType, PipelineCullingMode, PipelineError, PipelineOptions, PipelineResourceBindingLayout, PipelineResourceLayoutBuilder, PipelineShaderStage,
         },
     }, renderer::{
@@ -105,13 +105,7 @@ impl MaterialAttachment {
                     )])
                     .build(&mut backend)?
                     .create_resource(&mut backend)?;
-                backend
-                    .bind_sampler(
-                        texture_binding.handle(),
-                        texture.sampler_handle(),
-                        texture.view_handle(),
-                        0,
-                    )?;
+                texture_binding.bind_sampler(&mut backend, texture.sampler_handle(), texture.view_handle(), 0)?;
                 Ok(MaterialPipelineBinding::Generic(texture_binding.handle()))
             },
             MaterialAttachment::ShadowMap => Ok(MaterialPipelineBinding::ShadowMap),
@@ -144,8 +138,6 @@ pub enum MaterialLoadError {
     RendererError(#[from] RendererError),
     #[error(transparent)]
     PipelineError(#[from] PipelineError),
-    #[error(transparent)]
-    BackendError(#[from] BackendError),
     #[error(transparent)]
     NoneErr(#[from] NoneErr),
 }

@@ -2,8 +2,7 @@ use std::{
     any::Any,
     collections::HashMap,
     marker::PhantomData,
-    path::{Path, PathBuf},
-    time::SystemTime,
+    path::{Path, PathBuf}
 };
 
 use crate::{
@@ -100,7 +99,9 @@ pub(super) struct CookedAssetBundle<T: Asset> {
 }
 
 impl<T: Asset> CookedAssetBundle<T> {
-    pub(super) fn new(timestamp: u128, hash: u128, data: T::Cooked) -> Self { Self { timestamp, hash, data } }
+    pub(super) fn new(timestamp: u128, hash: u128, data: T::Cooked) -> Self {
+        Self { timestamp, hash, data }
+    }
 }
 
 #[derive(Debug)]
@@ -172,14 +173,16 @@ impl AssetLibrary {
         handler(path, AssetCookContext::new(path))
     }
 
+    #[cfg(debug_assertions)]
     fn check_last_modification(&self, source_file: &Path) -> Result<u128, AssetLoadError> {
         let source_file_meta = std::fs::metadata(source_file)?;
         let source_modified = source_file_meta.modified()?;
         let source_modified_duration =
-            source_modified.duration_since(SystemTime::UNIX_EPOCH)?.as_millis();
+            source_modified.duration_since(std::time::SystemTime::UNIX_EPOCH)?.as_millis();
         Ok(source_modified_duration)
     }
 
+    #[cfg(debug_assertions)]
     fn read_cooked_asset<T: Asset>(
         &mut self,
         asset_name: &str,
@@ -203,6 +206,19 @@ impl AssetLibrary {
             let bytes = std::fs::read(&cooked_path).map_err(AssetLoadError::IO)?;
             deserialized = postcard::from_bytes(&bytes).map_err(AssetLoadError::Parse)?;
         }
+        Ok(deserialized)
+    }
+
+    #[cfg(not(debug_assertions))]
+    fn read_cooked_asset<T: Asset>(
+        &mut self,
+        asset_name: &str,
+        source_file: &Path,
+    ) -> Result<CookedAssetBundle<T>, AssetError> {
+        let _ = source_file;
+        let cooked_path = cooked_path(asset_name);
+        let bytes = std::fs::read(&cooked_path).map_err(AssetLoadError::IO)?;
+        let deserialized = postcard::from_bytes(&bytes).map_err(AssetLoadError::Parse)?;
         Ok(deserialized)
     }
 

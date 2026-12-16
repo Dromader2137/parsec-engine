@@ -14,3 +14,6 @@ postcard.workspace = true
 shaderc.workspace = true
 image.workspace = true
 ron = "0.12.3"
+
+[features]
+cook-on-demand = []
