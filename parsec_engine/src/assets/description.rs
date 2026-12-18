@@ -21,6 +21,10 @@ impl AssetDescription {
     pub(super) fn from_name(asset_name: &str) -> Option<Self> {
         extract_from_asset_name(asset_name)
     }
+
+    pub(super) fn get_name(&self) -> String {
+        combine_into_asset_name(&self.subresource, &self.source_file, &self.asset_type)
+    }
 }
 
 pub(super) fn combine_into_asset_name(

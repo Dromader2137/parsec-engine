@@ -1,10 +1,10 @@
-use std::{collections::HashMap, path::Path, str::SplitWhitespace};
+use std::{collections::HashMap, str::SplitWhitespace};
 
 use crate::{
     assets::{
         core::mesh::{InputMesh, Mesh},
         library::AssetCookError,
-        source_file::{AssetCookContext, AssetSourceFileHandler},
+        source_file::{AssetCookContext, AssetSourceFileHandler, UsedAssetCookContext},
     },
     math::vec::{Vec2f, Vec3f},
 };
@@ -27,14 +27,19 @@ pub struct ObjFileHandler;
 impl AssetSourceFileHandler for ObjFileHandler {
     const EXTENSION: &'static str = "obj";
 
-    fn cook(asset_source_path: &Path, ctx: AssetCookContext) -> Result<(), AssetCookError> {
-        let source = std::fs::read_to_string(asset_source_path)?;
+    fn extract_asset(ctx: AssetCookContext) -> Result<UsedAssetCookContext, AssetCookError> {
+        let source = std::fs::read_to_string(ctx.source_path())?;
         for (name, mesh) in
             parse_obj(&source).map_err(|err| AssetCookError::Other(Box::new(err)))?
         {
-            ctx.cook_asset::<Mesh>(&name, mesh)?;
+            if name == ctx.subresource() {
+                return ctx.cook_asset::<Mesh>(mesh);
+            }
         }
-        Ok(())
+        Err(AssetCookError::SubresourceNotFound(
+            ctx.subresource().to_owned(),
+            ctx.source_path().to_owned(),
+        ))
     }
 }
 

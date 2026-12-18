@@ -10,12 +10,12 @@ pub mod source_file;
 #[derive(Debug, thiserror::Error)]
 #[non_exhaustive]
 pub enum AssetError {
-    #[error("failed to load asset: {0}")]
-    Load(#[from] AssetLoadError),
-    #[error("failed to cook source file: {0}")]
-    Cook(#[from] AssetCookError),
-    #[error("failed to add asset: {0}")]
-    Add(#[from] AssetAddError),
+    #[error("failed to load asset '{0}': {1}")]
+    Load(String, AssetLoadError),
+    #[error("failed to cook asset '{0}': {1}")]
+    Cook(String, AssetCookError),
+    #[error("failed to add asset '{0}': {1}")]
+    Add(String, AssetAddError),
 }
 
 /// Assets get cooked offline and then loaded from cooked on runtime.

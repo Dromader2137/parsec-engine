@@ -1,15 +1,15 @@
-use std::{
-    any::Any,
-    collections::HashMap,
-    marker::PhantomData,
-    path::{Path, PathBuf}
-};
+#[cfg(debug_assertions)]
+use std::path::Path;
+use std::{any::Any, collections::HashMap, marker::PhantomData, path::PathBuf};
 
 use crate::{
     assets::{
         Asset, AssetError, AssetId,
         description::{AssetDescription, cooked_path},
-        source_file::{AssetCookContext, AssetSourceFile, AssetSourceFileHandler, AssetSourceId},
+        source_file::{
+            AssetCookContext, AssetSourceFile, AssetSourceFileHandler, AssetSourceId,
+            UsedAssetCookContext,
+        },
     },
     ecs::resources::Resources,
 };
@@ -51,13 +51,13 @@ pub enum AssetLoadError {
     CookedFileNotFound(String),
     #[error("asset is of a different type than requested")]
     TypeMismatch(String),
-    #[error("io error: {0}")]
+    #[error(transparent)]
     IO(#[from] std::io::Error),
     #[error(transparent)]
     Time(#[from] std::time::SystemTimeError),
-    #[error("parse error: {0}")]
+    #[error("deserialization error: {0}")]
     Parse(#[from] postcard::Error),
-    #[error("other error: {0}")]
+    #[error("internal loader error: {0}")]
     Other(Box<dyn std::error::Error + Send + Sync + 'static>),
 }
 
@@ -78,6 +78,10 @@ pub enum AssetCookError {
     Parse(#[from] postcard::Error),
     #[error(transparent)]
     Other(Box<dyn std::error::Error + Send + Sync + 'static>),
+    #[error("expected to cook asset of type '{0}', but got '{1}' in cook_asset")]
+    MismatchedAssetType(String, &'static str),
+    #[error("unable to find  subresource '{0}' in source file '{1}'")]
+    SubresourceNotFound(String, std::path::PathBuf),
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -89,7 +93,7 @@ pub enum AssetAddError {
     InvalidName(String),
 }
 
-type SourceFileHandlerFn = fn(&Path, AssetCookContext) -> Result<(), AssetCookError>;
+type SourceFileHandlerFn = fn(AssetCookContext) -> Result<UsedAssetCookContext, AssetCookError>;
 
 #[derive(Debug, serde::Serialize, serde::Deserialize)]
 pub(super) struct CookedAssetBundle<T: Asset> {
@@ -108,6 +112,7 @@ impl<T: Asset> CookedAssetBundle<T> {
 pub struct AssetLibrary {
     assets: HashMap<AssetId, (AssetDescription, AssetSlot)>,
     names: HashMap<String, AssetId>,
+    #[allow(unused)] // TODO: Hot reloading assets on feature
     files: HashMap<AssetSourceId, AssetSourceFile>,
     source_file_handlers: HashMap<&'static str, SourceFileHandlerFn>,
 }
@@ -140,23 +145,20 @@ impl AssetLibrary {
     }
 
     pub fn add_asset(&mut self, asset_name: &str) -> Result<(), AssetError> {
-        add_asset(asset_name, &mut self.names, &mut self.assets)?;
-        Ok(())
+        add_asset(asset_name, &mut self.names, &mut self.assets)
+            .map_err(|err| AssetError::Add(asset_name.to_owned(), err))
     }
 
     pub fn add_source_file_handler<H: AssetSourceFileHandler>(&mut self) {
-        self.source_file_handlers.insert(H::EXTENSION, H::cook);
-    }
-
-    fn source_files(&self) -> impl Iterator<Item = (AssetSourceId, &AssetSourceFile)> {
-        self.files.iter().map(|(&id, file)| (id, file))
+        self.source_file_handlers.insert(H::EXTENSION, H::extract_asset);
     }
 
     fn asset_by_name(&self, asset_name: &str) -> Option<AssetId> {
         self.names.get(asset_name).cloned()
     }
 
-    fn cook_source_file(&self, path: &Path) -> Result<(), AssetCookError> {
+    fn cook_asset(&self, desc: &AssetDescription) -> Result<(), AssetCookError> {
+        let path = &desc.source_file;
         let extension = path
             .file_name()
             .and_then(|x| x.to_str())
@@ -170,7 +172,13 @@ impl AssetLibrary {
         if !path.is_file() {
             Err(AssetCookError::FileNotFound(path.to_owned()))?;
         }
-        handler(path, AssetCookContext::new(path))
+        let out = handler(AssetCookContext::new(desc))?;
+        let cooked_path = cooked_path(&desc.get_name());
+        if let Some(dir) = cooked_path.parent() {
+            std::fs::create_dir_all(dir)?;
+        }
+        std::fs::write(cooked_path, out.bytes)?;
+        Ok(())
     }
 
     #[cfg(debug_assertions)]
@@ -184,41 +192,57 @@ impl AssetLibrary {
 
     #[cfg(debug_assertions)]
     fn read_cooked_asset<T: Asset>(
-        &mut self,
-        asset_name: &str,
-        source_file: &Path,
+        &self,
+        desc: &AssetDescription,
     ) -> Result<CookedAssetBundle<T>, AssetError> {
+        let asset_name = &desc.get_name();
+        let source_file = &desc.source_file;
         let cooked_path = cooked_path(asset_name);
-        let last_modification = self.check_last_modification(source_file)?;
+        let last_modification = self
+            .check_last_modification(source_file)
+            .map_err(|err| AssetError::Load(asset_name.to_owned(), err))?;
         let mut newly_cooked = false;
         if !cooked_path.exists() {
-            self.cook_source_file(source_file)?;
+            self.cook_asset(desc).map_err(|err| AssetError::Cook(asset_name.to_owned(), err))?;
             newly_cooked = true;
         }
         if !cooked_path.is_file() {
-            Err(AssetLoadError::CookedFileNotFound(asset_name.to_owned()))?
+            return Err(AssetError::Load(
+                asset_name.to_owned(),
+                AssetLoadError::CookedFileNotFound(asset_name.to_owned()),
+            ));
         }
-        let bytes = std::fs::read(&cooked_path).map_err(AssetLoadError::IO)?;
-        let mut deserialized: CookedAssetBundle<T> =
-            postcard::from_bytes(&bytes).map_err(AssetLoadError::Parse)?;
+        let bytes = std::fs::read(&cooked_path)
+            .map_err(AssetLoadError::IO)
+            .map_err(|err| AssetError::Load(asset_name.to_owned(), err))?;
+        let mut deserialized: CookedAssetBundle<T> = postcard::from_bytes(&bytes)
+            .map_err(AssetLoadError::Parse)
+            .map_err(|err| AssetError::Load(asset_name.to_owned(), err))?;
         if !newly_cooked && deserialized.timestamp != last_modification {
-            self.cook_source_file(source_file)?;
-            let bytes = std::fs::read(&cooked_path).map_err(AssetLoadError::IO)?;
-            deserialized = postcard::from_bytes(&bytes).map_err(AssetLoadError::Parse)?;
+            self.cook_asset(desc).map_err(|err| AssetError::Cook(asset_name.to_owned(), err))?;
+            let bytes = std::fs::read(&cooked_path)
+                .map_err(AssetLoadError::IO)
+                .map_err(|err| AssetError::Load(asset_name.to_owned(), err))?;
+            deserialized = postcard::from_bytes(&bytes)
+                .map_err(AssetLoadError::Parse)
+                .map_err(|err| AssetError::Load(asset_name.to_owned(), err))?;
         }
         Ok(deserialized)
     }
 
     #[cfg(not(debug_assertions))]
     fn read_cooked_asset<T: Asset>(
-        &mut self,
-        asset_name: &str,
-        source_file: &Path,
+        &self,
+        desc: &AssetDescription,
     ) -> Result<CookedAssetBundle<T>, AssetError> {
-        let _ = source_file;
+        let asset_name = &desc.get_name();
         let cooked_path = cooked_path(asset_name);
-        let bytes = std::fs::read(&cooked_path).map_err(AssetLoadError::IO)?;
-        let deserialized = postcard::from_bytes(&bytes).map_err(AssetLoadError::Parse)?;
+        let bytes = std::fs::read(&cooked_path)
+            .map_err(AssetLoadError::IO)
+            .map_err(|err| AssetError::Load(asset_name.to_owned(), err))?;
+        let deserialized = postcard::from_bytes(&bytes)
+            .map_err(AssetLoadError::Parse)
+            .map_err(|err| AssetError::Load(asset_name.to_owned(), err))?;
         Ok(deserialized)
     }
 
@@ -229,36 +253,42 @@ impl AssetLibrary {
     ) -> Result<AssetHandle<T>, AssetError> {
         let asset_id = self
             .asset_by_name(asset_name)
-            .ok_or(AssetLoadError::NotFound(asset_name.to_owned()))?;
+            .ok_or(AssetLoadError::NotFound(asset_name.to_owned()))
+            .map_err(|err| AssetError::Load(asset_name.to_owned(), err))?;
 
         let (desc, slot) = self
             .assets
             .get_mut(&asset_id)
-            .ok_or(AssetLoadError::NotFound(asset_name.to_owned()))?;
-        let source_file = &desc.source_file.clone();
+            .ok_or(AssetLoadError::NotFound(asset_name.to_owned()))
+            .map_err(|err| AssetError::Load(asset_name.to_owned(), err))?;
 
         if desc.asset_type != T::ASSET_TYPE {
-            Err(AssetLoadError::TypeMismatch(asset_name.to_owned()))?;
+            return Err(AssetLoadError::TypeMismatch(asset_name.to_owned()))
+                .map_err(|err| AssetError::Load(asset_name.to_owned(), err));
         }
 
         if let AssetSlot::Loaded(_) = slot {
             Ok(AssetHandle::new(asset_id))
         } else {
-            let cooked = self.read_cooked_asset::<T>(asset_name, source_file)?;
+            let desc = desc.clone();
+            let cooked = self.read_cooked_asset::<T>(&desc)?;
             let loaded = T::load(cooked.data, self, resources)
-                .map_err(|err| AssetLoadError::Other(Box::new(err)))?;
+                .map_err(|err| AssetLoadError::Other(Box::new(err)))
+                .map_err(|err| AssetError::Load(asset_name.to_owned(), err))?;
             let (_, slot) = self
                 .assets
                 .get_mut(&asset_id)
-                .ok_or(AssetLoadError::NotFound(asset_name.to_owned()))?;
+                .ok_or(AssetLoadError::NotFound(asset_name.to_owned()))
+                .map_err(|err| AssetError::Load(asset_name.to_owned(), err))?;
             *slot = AssetSlot::Loaded(Box::new(loaded));
             Ok(AssetHandle::new(asset_id))
         }
     }
 
     pub fn cook_all(&mut self) -> Result<(), AssetError> {
-        for (_, source_file) in self.source_files() {
-            self.cook_source_file(source_file.filepath)?;
+        for desc in self.assets.iter().map(|(_, (x, _))| x).collect::<Vec<_>>() {
+            self.cook_asset(desc)
+                .map_err(|err| AssetError::Cook(desc.get_name().to_owned(), err))?;
         }
         Ok(())
     }
