@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["parsec_engine", "parsec_engine_examples", "parsec_engine_macros", "parsec_engine_vulkan"]
+members = ["parsec_engine", "parsec_engine_macros", "parsec_engine_vulkan"]
 
 [workspace.package]
 version = "0.1.0"

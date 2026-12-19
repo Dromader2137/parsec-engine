@@ -1,10 +1,9 @@
 [package]
 name = "parsec_engine_examples"
-version.workspace = true
-edition.workspace = true
-license.workspace = true
+version = "0.1.0" 
+edition = "2024"
+license = "MIT"
 
 [dependencies]
-image.workspace = true
-parsec_engine.workspace = true
-parsec_engine_vulkan.workspace = true
+parsec_engine = { git = "https://github.com/Dromader2137/parsec-engine.git", branch = "dev" }
+parsec_engine_vulkan = { git = "https://github.com/Dromader2137/parsec-engine.git", branch = "dev" }

@@ -118,11 +118,11 @@ pub fn prepare_app() -> Result<App, SystemError> {
     app.assets.add_source_file_handler::<ObjFileHandler>();
     app.assets.add_source_file_handler::<PngFileHandler>();
     app.assets.add_source_file_handler::<MaterialRonFileHandler>();
-    app.assets.add_asset("main@shaders/simple.vert#shader")?;
-    app.assets.add_asset("main@shaders/flat.frag#shader")?;
-    app.assets.add_asset("main@shaders/multilight.frag#shader")?;
+    // app.assets.add_asset("main@shaders/simple.vert#shader")?;
+    // app.assets.add_asset("main@shaders/flat.frag#shader")?;
+    // app.assets.add_asset("main@shaders/multilight.frag#shader")?;
     app.assets.add_asset("Cube@test.obj#mesh")?;
-    app.assets.add_asset("@test.png#texture")?;
+    // app.assets.add_asset("@test.png#texture")?;
     app.assets.add_asset("@lit.material.ron#material")?;
     app.systems.add_bundle(GraphicsBundle::<VulkanBackend>::default());
     app.systems.add_bundle(InputBundle);
