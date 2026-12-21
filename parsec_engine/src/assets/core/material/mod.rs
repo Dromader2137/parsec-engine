@@ -5,14 +5,22 @@ use crate::{
         Asset, AssetError,
         core::{shader::Shader, texture::Texture},
         library::{AssetHandle, AssetLibrary},
-    }, ecs::resources::Resources, error::{NoneErr, NoneToErr}, graphics::{
-        ActiveGraphicsBackend, pipeline::{
-            DefaultVertex, PipelineBindingType, PipelineCullingMode, PipelineError, PipelineOptions, PipelineResourceBindingLayout, PipelineResourceLayoutBuilder, PipelineShaderStage,
+    },
+    ecs::resources::Resources,
+    error::{NoneErr, NoneToErr},
+    graphics::{
+        ActiveGraphicsBackend,
+        pipeline::{
+            DefaultVertex, PipelineBindingType, PipelineCullingMode, PipelineError,
+            PipelineOptions, PipelineResourceBindingLayout, PipelineResourceLayoutBuilder,
+            PipelineShaderStage,
         },
-    }, renderer::{
+    },
+    renderer::{
         RendererError, RendererMainRenderpass,
         material_data::{MaterialBase, MaterialData, MaterialPipelineBinding},
-    }, utils::{IdType, identifiable::IdStore},
+    },
+    utils::{IdType, identifiable::IdStore},
 };
 
 #[derive(Debug, serde::Deserialize)]
@@ -93,7 +101,9 @@ impl MaterialAttachment {
             MaterialAttachment::ProjectionData => Ok(MaterialPipelineBinding::Projection),
             MaterialAttachment::LightsData => Ok(MaterialPipelineBinding::Light),
             MaterialAttachment::Texture(texture_asset_name) => {
-                let texture_handle = assets.load::<Texture>(texture_asset_name, resources).map_err(MaterialLoadError::TextureNotFound)?;
+                let texture_handle = assets
+                    .load::<Texture>(texture_asset_name, resources)
+                    .map_err(MaterialLoadError::TextureNotFound)?;
                 let texture = texture_handle.resolve(assets).to_err()?;
                 let mut backend = resources
                     .get_mut::<ActiveGraphicsBackend>()
@@ -105,7 +115,12 @@ impl MaterialAttachment {
                     )])
                     .build(&mut backend)?
                     .create_resource(&mut backend)?;
-                texture_binding.bind_sampler(&mut backend, texture.sampler_handle(), texture.view_handle(), 0)?;
+                texture_binding.bind_sampler(
+                    &mut backend,
+                    texture.sampler_handle(),
+                    texture.view_handle(),
+                    0,
+                )?;
                 Ok(MaterialPipelineBinding::Generic(texture_binding.handle()))
             },
             MaterialAttachment::ShadowMap => Ok(MaterialPipelineBinding::ShadowMap),

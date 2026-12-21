@@ -206,11 +206,7 @@ impl RendererShadows {
         Ok(())
     }
 
-    pub(crate) fn material(&self) -> &MaterialData {
-        &self.material
-    }
+    pub(crate) fn material(&self) -> &MaterialData { &self.material }
 
-    pub(crate) fn material_base(&self) -> &MaterialBase {
-        &self.material_base
-    }
+    pub(crate) fn material_base(&self) -> &MaterialBase { &self.material_base }
 }

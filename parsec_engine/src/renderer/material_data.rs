@@ -55,7 +55,10 @@ impl MaterialBase {
 
     pub(crate) fn id(&self) -> u32 { self.material_base_id }
 
-    pub(crate) fn destroy(mut self, backend: &mut ActiveGraphicsBackend) -> Result<(), PipelineError> {
+    pub(crate) fn destroy(
+        mut self,
+        backend: &mut ActiveGraphicsBackend,
+    ) -> Result<(), PipelineError> {
         self.pipeline.destroy(backend)?;
         for layout in self.resource_layouts.drain(0..self.resource_layouts.len()) {
             layout.destroy(backend)?;

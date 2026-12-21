@@ -126,8 +126,7 @@ impl World {
             .find(|(_, x)| x.check_entity(entity))
             .ok_or(WorldError::AddComponent(ArchetypeError::EntityNotFound))?;
         let old_archetype_id = old_archetype_id.clone();
-        let t_archetype_id =
-            bundle_extension.archetype_id().map_err(WorldError::AddComponent)?;
+        let t_archetype_id = bundle_extension.archetype_id().map_err(WorldError::AddComponent)?;
         let new_archetype_id =
             old_archetype_id.merge_with(t_archetype_id).map_err(WorldError::AddComponent)?;
 

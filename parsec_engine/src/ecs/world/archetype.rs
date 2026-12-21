@@ -493,10 +493,7 @@ impl Archetype {
     ///
     /// - If `self` doesn`t store `entity`.
     /// - If any column is not writable.
-    pub fn cut_entity(
-        &mut self,
-        entity: Entity,
-    ) -> Result<CutEntityData, ArchetypeError> {
+    pub fn cut_entity(&mut self, entity: Entity) -> Result<CutEntityData, ArchetypeError> {
         if !self.are_all_columns_mutable() {
             return Err(ArchetypeError::ArchetypeColumnNotWritable);
         }
@@ -556,9 +553,7 @@ impl Archetype {
     ///
     /// - If `self` doesn't store components of type `T`.
     /// - If column storing `T` components is not readable.
-    pub fn get<T: Component>(
-        &self,
-    ) -> Result<RawData<T>, ArchetypeError> {
+    pub fn get<T: Component>(&self) -> Result<RawData<T>, ArchetypeError> {
         let column = self.get_column::<T>().ok_or(ArchetypeError::TypeNotFound)?;
         let slice = column.get_slice::<T>()?;
         let mut borrow = column.borrow.write().unwrap_or_else(PoisonError::into_inner);
@@ -574,9 +569,7 @@ impl Archetype {
     ///
     /// - If `self` doesn't store components of type `T`.
     /// - If column storing `T` components is not writable.
-    pub fn get_mut<T: Component>(
-        &self,
-    ) -> Result<RawMutData<T>, ArchetypeError> {
+    pub fn get_mut<T: Component>(&self) -> Result<RawMutData<T>, ArchetypeError> {
         let column = self.get_column::<T>().ok_or(ArchetypeError::TypeNotFound)?;
         let slice = column.get_mut_slice::<T>()?;
         column.borrow.write().unwrap_or_else(PoisonError::into_inner).access =

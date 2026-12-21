@@ -1,10 +1,11 @@
 use crate::{
-    assets::library::{AssetAddError, AssetCookError, AssetLibrary, AssetLoadError}, ecs::resources::Resources,
+    assets::library::{AssetAddError, AssetCookError, AssetLibrary, AssetLoadError},
+    ecs::resources::Resources,
 };
 
 pub mod core;
-pub mod library;
 mod description;
+pub mod library;
 pub mod source_file;
 
 #[derive(Debug, thiserror::Error)]
@@ -28,7 +29,11 @@ pub trait Asset: Sized + 'static {
     const ASSET_TYPE: &'static str;
 
     fn cook(input_data: Self::Input) -> Result<Self::Cooked, Self::CookError>;
-    fn load(cooked: Self::Cooked, assets: &mut AssetLibrary, resources: &mut Resources) -> Result<Self, Self::LoadError>;
+    fn load(
+        cooked: Self::Cooked,
+        assets: &mut AssetLibrary,
+        resources: &mut Resources,
+    ) -> Result<Self, Self::LoadError>;
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]

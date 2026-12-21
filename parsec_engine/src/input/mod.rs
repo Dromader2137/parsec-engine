@@ -85,10 +85,8 @@ fn input_mouse_movement(ctx: Ctx) -> Result<(), SystemError> {
     if !window.focused() {
         return Ok(());
     }
-    let movement_event = *ctx
-        .resources
-        .get::<MouseMovementEvent>()
-        .ok_or(InputError::MouseInputEventNotFound)?;
+    let movement_event =
+        *ctx.resources.get::<MouseMovementEvent>().ok_or(InputError::MouseInputEventNotFound)?;
     let mut input = ctx.resources.get_mut::<Input>().ok_or(InputError::InputNotFound)?;
     input.mouse.process_movement(movement_event);
     Ok(())

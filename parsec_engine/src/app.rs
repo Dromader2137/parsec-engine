@@ -1,13 +1,20 @@
 //! Modele responsible managing the lifecycle of an application.
 
 use crate::{
-    assets::library::AssetLibrary, ecs::{
-        resources::{ResourceError, ResourceMarker, Resources}, system::{SystemTrigger, Systems}, world::World,
-    }, error::SystemError, graphics::ActiveEventLoop, input::{
+    assets::library::AssetLibrary,
+    ecs::{
+        resources::{ResourceError, ResourceMarker, Resources},
+        system::{SystemTrigger, Systems},
+        world::World,
+    },
+    error::SystemError,
+    graphics::ActiveEventLoop,
+    input::{
         key::StorageKeyCode,
         keys::KeyboardInputEvent,
         mouse::{MouseButtonEvent, MouseMovementEvent, MouseWheelEvent},
-    }, math::vec::Vec2f,
+    },
+    math::vec::Vec2f,
 };
 
 #[derive(Debug, thiserror::Error)]
@@ -70,9 +77,7 @@ impl App {
 }
 
 impl Default for App {
-    fn default() -> Self {
-        Self::new()
-    }
+    fn default() -> Self { Self::new() }
 }
 
 impl winit::application::ApplicationHandler for App {

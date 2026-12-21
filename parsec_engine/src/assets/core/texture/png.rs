@@ -1,7 +1,9 @@
 use image::EncodableLayout;
 
 use crate::assets::{
-    core::texture::{Texture, TextureInput}, library::AssetCookError, source_file::{AssetCookContext, AssetSourceFileHandler, UsedAssetCookContext},
+    core::texture::{Texture, TextureInput},
+    library::AssetCookError,
+    source_file::{AssetCookContext, AssetSourceFileHandler, UsedAssetCookContext},
 };
 
 pub struct PngFileHandler;

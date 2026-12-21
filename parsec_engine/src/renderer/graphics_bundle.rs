@@ -91,8 +91,10 @@ fn auto_enqueue(ctx: Ctx) -> Result<(), SystemError> {
         for (_, (transform, mesh_renderer)) in mesh_renderers.iter() {
             let mesh_asset =
                 mesh_renderer.mesh.resolve(ctx.assets).ok_or(RendererError::MeshAssetNotLoaded)?;
-            let material_asset = 
-                mesh_renderer.material.resolve(ctx.assets).ok_or(RendererError::MaterialAssetNotLoaded)?;
+            let material_asset = mesh_renderer
+                .material
+                .resolve(ctx.assets)
+                .ok_or(RendererError::MaterialAssetNotLoaded)?;
             let (Some(mesh_id), Some(camera_id), Some(camera_transform_id), Some(transform_id)) = (
                 mesh_asset.data_id,
                 camera_data_manager.component_to_data.get(&camera.camera_id()),

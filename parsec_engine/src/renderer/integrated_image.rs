@@ -1,11 +1,12 @@
 use std::fmt::Debug;
 
-use crate::{
-    graphics::{
-        ActiveGraphicsBackend, image::{
-            Image, ImageAspect, ImageBuilder, ImageError, ImageFormat, ImageSize, ImageUsage, ImageView, ImageViewBuilder,
-        }, sampler::{Sampler, SamplerBuilder, SamplerError},
+use crate::graphics::{
+    ActiveGraphicsBackend,
+    image::{
+        Image, ImageAspect, ImageBuilder, ImageError, ImageFormat, ImageSize, ImageUsage,
+        ImageView, ImageViewBuilder,
     },
+    sampler::{Sampler, SamplerBuilder, SamplerError},
 };
 
 pub struct IntegratedImage {
@@ -84,5 +85,5 @@ pub enum IntegratedImageError {
     #[error(transparent)]
     Image(#[from] ImageError),
     #[error(transparent)]
-    Sampler(#[from] SamplerError)
+    Sampler(#[from] SamplerError),
 }

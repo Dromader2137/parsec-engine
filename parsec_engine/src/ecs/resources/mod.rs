@@ -118,8 +118,10 @@ impl Resources {
     /// - If there is no resource of type `R`.
     pub fn remove<R: ResourceMarker>(&mut self) -> Result<(), ResourceError> {
         let type_id = TypeId::of::<R>();
-        let resource =
-            self.resources.get(&type_id).ok_or(ResourceError::ResourceNotFound(type_name::<R>()))?;
+        let resource = self
+            .resources
+            .get(&type_id)
+            .ok_or(ResourceError::ResourceNotFound(type_name::<R>()))?;
         if !resource.depended_on.is_empty() {
             return Err(ResourceError::ResourceDependedOn);
         }

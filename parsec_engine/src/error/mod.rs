@@ -1,4 +1,7 @@
-use std::{error::Error, fmt::{Debug, Display}};
+use std::{
+    error::Error,
+    fmt::{Debug, Display},
+};
 
 #[derive(Debug)]
 pub struct SystemError {
@@ -12,21 +15,20 @@ impl Display for SystemError {
 }
 
 impl<T: Error + Send + Sync + 'static> From<T> for SystemError {
-    fn from(value: T) -> Self {
-        SystemError { source: Box::new(value) }
-    }
+    fn from(value: T) -> Self { SystemError { source: Box::new(value) } }
 }
 
 #[derive(Debug, thiserror::Error)]
 #[error("tried to access a None option")]
 pub struct NoneErr;
 
-pub trait NoneToErr<T> where Self: Sized {
+pub trait NoneToErr<T>
+where
+    Self: Sized,
+{
     fn to_err(self) -> Result<T, NoneErr>;
 }
 
 impl<T> NoneToErr<T> for Option<T> {
-    fn to_err(self) -> Result<T, NoneErr> {
-        self.ok_or(NoneErr)
-    }
+    fn to_err(self) -> Result<T, NoneErr> { self.ok_or(NoneErr) }
 }

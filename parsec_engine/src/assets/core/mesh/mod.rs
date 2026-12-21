@@ -1,5 +1,11 @@
 use crate::{
-    assets::{Asset, library::AssetLibrary}, create_counter, ecs::resources::Resources, graphics::{ActiveGraphicsBackend, buffer::BufferError, pipeline::DefaultVertex}, math::vec::{Vec2f, Vec3f}, renderer::mesh_data::MeshData, utils::{
+    assets::{Asset, library::AssetLibrary},
+    create_counter,
+    ecs::resources::Resources,
+    graphics::{ActiveGraphicsBackend, buffer::BufferError, pipeline::DefaultVertex},
+    math::vec::{Vec2f, Vec3f},
+    renderer::mesh_data::MeshData,
+    utils::{
         IdType,
         identifiable::{IdStore, Identifiable},
     },
@@ -94,7 +100,11 @@ impl Asset for Mesh {
         Ok(CookedMesh::from_input(input_data))
     }
 
-    fn load(cooked: Self::Cooked, _assets: &mut AssetLibrary, resources: &mut Resources) -> Result<Self, Self::LoadError> {
+    fn load(
+        cooked: Self::Cooked,
+        _assets: &mut AssetLibrary,
+        resources: &mut Resources,
+    ) -> Result<Self, Self::LoadError> {
         let mut mesh = Mesh::from_cooked(cooked);
         let mesh_data = {
             let mut backend = resources

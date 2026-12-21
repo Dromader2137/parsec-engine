@@ -1,5 +1,7 @@
 use crate::{
-    assets::{Asset, library::AssetLibrary}, ecs::resources::Resources, graphics::{
+    assets::{Asset, library::AssetLibrary},
+    ecs::resources::Resources,
+    graphics::{
         ActiveGraphicsBackend,
         shader_module::{
             ShaderError, ShaderModule, ShaderModuleBuilder, ShaderType, reinterpret_shader_code,
@@ -58,8 +60,7 @@ impl Asset for Shader {
     const ASSET_TYPE: &'static str = "shader";
 
     fn cook(input_data: Self::Input) -> Result<Self::Cooked, Self::CookError> {
-        let compiler =
-            shaderc::Compiler::new().map_err(ShaderCookError::CompilerInitialization)?;
+        let compiler = shaderc::Compiler::new().map_err(ShaderCookError::CompilerInitialization)?;
         let spv = compiler
             .compile_into_spirv(
                 &input_data.shader_code,
@@ -82,7 +83,11 @@ impl Asset for Shader {
         Ok(CookedShader { shader_type, spirv_compiled_code: code })
     }
 
-    fn load(cooked: Self::Cooked, _assets: &mut AssetLibrary, resources: &mut Resources) -> Result<Self, Self::LoadError> {
+    fn load(
+        cooked: Self::Cooked,
+        _assets: &mut AssetLibrary,
+        resources: &mut Resources,
+    ) -> Result<Self, Self::LoadError> {
         let mut backend = resources
             .get_mut::<ActiveGraphicsBackend>()
             .ok_or(ShaderLoadError::GraphicsBackendNotFound)?;

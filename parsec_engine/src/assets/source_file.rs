@@ -8,39 +8,18 @@ use crate::assets::{
 
 pub struct AssetCookContext<'a> {
     asset_description: &'a AssetDescription,
-    dependencies: Vec<AssetDescription>,
 }
 
 pub struct UsedAssetCookContext {
     pub(super) bytes: Vec<u8>,
-    pub(super) dependencies: Vec<AssetDescription>,
 }
 
 impl<'a> AssetCookContext<'a> {
-    pub(super) fn new(desc: &'a AssetDescription) -> Self {
-        Self { asset_description: desc, dependencies: Vec::new() }
-    }
+    pub(super) fn new(desc: &'a AssetDescription) -> Self { Self { asset_description: desc } }
 
     pub fn source_path(&self) -> &Path { &self.asset_description.source_file }
     pub fn subresource(&self) -> &str { &self.asset_description.subresource }
     pub fn asset_type(&self) -> &str { &self.asset_description.asset_type }
-
-    pub fn add_dependency_by_parts<T: Asset>(
-        &mut self,
-        source: &Path,
-        subresource: &str
-    ) {
-        let desc = AssetDescription::new(subresource, source, T::ASSET_TYPE);
-        self.dependencies.push(desc);
-    }
-    
-    pub fn add_dependency_by_name(
-        &mut self,
-        asset_name: &str
-    ) -> Result<(), AssetCookError> {
-        self.dependencies.push(AssetDescription::from_name(asset_name).ok_or(AssetCookError::InvalidName(asset_name.to_owned()))?);
-        Ok(())
-    }
 
     pub fn cook_asset<T: Asset>(
         self,
@@ -61,7 +40,7 @@ impl<'a> AssetCookContext<'a> {
             0,
             T::cook(input).map_err(|err| AssetCookError::Other(Box::new(err)))?,
         ))?;
-        Ok(UsedAssetCookContext { bytes, dependencies: self.dependencies })
+        Ok(UsedAssetCookContext { bytes })
     }
 }
 
