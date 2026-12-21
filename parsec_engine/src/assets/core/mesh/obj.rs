@@ -4,7 +4,7 @@ use crate::{
     assets::{
         core::mesh::{InputMesh, Mesh},
         library::AssetCookError,
-        source_file::{AssetCookContext, AssetSourceFileHandler, UsedAssetCookContext},
+        source_file::{AssetExtractContext, AssetSourceFileHandler, UsedAssetExtractContext},
     },
     math::vec::{Vec2f, Vec3f},
 };
@@ -27,7 +27,7 @@ pub struct ObjFileHandler;
 impl AssetSourceFileHandler for ObjFileHandler {
     const EXTENSION: &'static str = "obj";
 
-    fn extract_asset(ctx: AssetCookContext) -> Result<UsedAssetCookContext, AssetCookError> {
+    fn extract_asset(ctx: AssetExtractContext) -> Result<UsedAssetExtractContext, AssetCookError> {
         let source = std::fs::read_to_string(ctx.source_path())?;
         for (name, mesh) in
             parse_obj(&source).map_err(|err| AssetCookError::Other(Box::new(err)))?
@@ -36,10 +36,7 @@ impl AssetSourceFileHandler for ObjFileHandler {
                 return ctx.cook_asset::<Mesh>(mesh);
             }
         }
-        Err(AssetCookError::SubresourceNotFound(
-            ctx.subresource().to_owned(),
-            ctx.source_path().to_owned(),
-        ))
+        Err(AssetCookError::SubresourceNotFound)
     }
 }
 
