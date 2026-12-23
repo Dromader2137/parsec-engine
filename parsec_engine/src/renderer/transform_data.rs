@@ -1,3 +1,11 @@
+//! GPU transform data management for renderer entities.
+//!
+//! This module defines [`TransformData`], which stores per-transform matrices
+//! and their GPU uniform buffers and pipeline resources, along with
+//! [`TransformDataManager`] for mapping transform components to stored data.
+//! It also provides systems to create and synchronize transform data from the
+//! ECS world.
+
 use std::collections::HashMap;
 
 use crate::{
@@ -21,28 +29,49 @@ use crate::{
     },
 };
 
+/// GPU-backed transform matrices, buffers, and resources for a single transform.
 pub struct TransformData {
     transform_data_id: IdType,
+    /// The translation matrix derived from the transform position.
     pub translation_matrix: Matrix4f,
+    /// The scale matrix derived from the transform scale.
     pub scale_matrix: Matrix4f,
+    /// The rotation matrix derived from the transform rotation.
     pub rotation_matrix: Matrix4f,
+    /// Uniform buffer holding [`Self::translation_matrix`].
     pub translation_buffer: Buffer,
+    /// Uniform buffer holding [`Self::scale_matrix`].
     pub scale_buffer: Buffer,
+    /// Uniform buffer holding [`Self::rotation_matrix`].
     pub rotation_buffer: Buffer,
     model_layout: PipelineResourceLayout,
+    /// Pipeline resource binding the model transform buffers.
     pub model_resource: PipelineResource,
+    /// The look-at matrix derived from the transform position and rotation.
     pub look_at_matrix: Matrix4f,
+    /// Uniform buffer holding [`Self::look_at_matrix`].
     pub look_at_buffer: Buffer,
     look_at_layout: PipelineResourceLayout,
+    /// Pipeline resource binding the look-at buffer.
     pub look_at_resource: PipelineResource,
 }
 
+/// Maps transform component IDs to the IDs of their stored [`TransformData`].
 pub struct TransformDataManager {
+    /// Mapping from transform component ID to [`TransformData`] ID.
     pub component_to_data: HashMap<u32, u32>,
 }
 
 create_counter! {ID_COUNTER}
 impl TransformData {
+    /// Creates transform data and its GPU buffers and pipeline resources from
+    /// the given position, scale, and rotation.
+    ///
+    /// # Errors
+    ///
+    /// Returns a [`RendererError`] if creating any uniform buffer, pipeline
+    /// resource layout, or pipeline resource fails, or if binding a buffer to
+    /// the model or look-at resource fails.
     pub fn new(
         backend: &mut ActiveGraphicsBackend,
         position: Vec3f,
@@ -138,6 +167,13 @@ impl TransformData {
         Ok(())
     }
 
+    /// Destroys this transform data's buffers, pipeline resources, and resource
+    /// layouts on the given backend.
+    ///
+    /// # Errors
+    ///
+    /// Returns a [`RendererError`] if destroying any buffer, pipeline resource,
+    /// or pipeline resource layout fails.
     pub fn destroy(self, backend: &mut ActiveGraphicsBackend) -> Result<(), RendererError> {
         self.translation_buffer.destroy(backend)?;
         self.scale_buffer.destroy(backend)?;
@@ -155,6 +191,14 @@ impl Identifiable for TransformData {
     fn id(&self) -> IdType { self.transform_data_id }
 }
 
+/// Creates [`TransformData`] for each transform component that does not yet
+/// have an associated entry and records the mapping in [`TransformDataManager`].
+///
+/// # Errors
+///
+/// Returns a [`SystemError`] if accessing the graphics backend, transform data
+/// store, or transform data manager resource fails, if querying transform
+/// components fails, or if creating transform data fails.
 pub fn add_transform_data(ctx: Ctx) -> Result<(), SystemError> {
     let mut backend = get_resource_mut::<ActiveGraphicsBackend>(ctx.resources)?;
     let mut transforms_data = get_resource_mut::<IdStore<TransformData>>(ctx.resources)?;
@@ -178,6 +222,15 @@ pub fn add_transform_data(ctx: Ctx) -> Result<(), SystemError> {
     Ok(())
 }
 
+/// Updates the matrices, buffers, and resources of each managed transform
+/// from the current transform component values.
+///
+/// # Errors
+///
+/// Returns a [`SystemError`] if accessing the graphics backend, transform data
+/// store, or transform data manager resource fails, if querying transform
+/// components fails, if a referenced transform data ID is missing, or if
+/// updating a GPU buffer fails.
 pub fn update_transform_data(ctx: Ctx) -> Result<(), SystemError> {
     let mut backend = get_resource_mut::<ActiveGraphicsBackend>(ctx.resources)?;
     let mut transforms_data = get_resource_mut::<IdStore<TransformData>>(ctx.resources)?;

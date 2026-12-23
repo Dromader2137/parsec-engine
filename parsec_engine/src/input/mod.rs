@@ -17,15 +17,20 @@ pub mod key;
 pub mod keys;
 pub mod mouse;
 
+/// Errors that can occur while processing input resources and events.
 #[derive(Debug, thiserror::Error)]
 #[non_exhaustive]
 pub enum InputError {
+    /// The input resource was not found.
     #[error("input resource not found")]
     InputNotFound,
+    /// The window resource was not found.
     #[error("window resource not found")]
     WindowNotFound,
+    /// The keyboard input event resource was not found.
     #[error("keyboard input event resource not found")]
     KeyboardInputEventNotFound,
+    /// The mouse input event resource was not found.
     #[error("mouse input event resource not found")]
     MouseInputEventNotFound,
 }
@@ -33,7 +38,9 @@ pub enum InputError {
 /// Contains all input data.
 #[derive(Debug)]
 pub struct Input {
+    /// Current state of the keyboard keys.
     pub keys: Keys,
+    /// Current state of the mouse.
     pub mouse: Mouse,
 }
 
@@ -116,6 +123,7 @@ fn input_mouse_wheel(ctx: Ctx) -> Result<(), SystemError> {
     Ok(())
 }
 
+/// System bundle that registers the input processing and clearing systems.
 pub struct InputBundle;
 impl SystemBundle for InputBundle {
     fn insert(self, systems: &mut Systems) {

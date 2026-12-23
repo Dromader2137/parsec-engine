@@ -1,3 +1,9 @@
+//! Depth image resource for renderer depth attachments.
+//!
+//! Provides a [`DepthImage`] wrapper that owns a D32 depth image and its
+//! matching image view, along with helpers to create and recreate the
+//! underlying GPU resources.
+
 use crate::graphics::{
     ActiveGraphicsBackend,
     image::{
@@ -6,6 +12,7 @@ use crate::graphics::{
     },
 };
 
+/// A D32 depth image paired with an image view for depth attachments.
 #[derive(Debug)]
 pub struct DepthImage {
     image: Image,
@@ -27,6 +34,12 @@ fn create_depth_image(
 }
 
 impl DepthImage {
+    /// Creates a new depth image of the given `size` and its image view.
+    ///
+    /// # Errors
+    ///
+    /// Returns an [`ImageError`] if creating the depth image or its image view
+    /// through the graphics backend fails.
     pub fn new(
         backend: &mut ActiveGraphicsBackend,
         size: ImageSize,
@@ -35,6 +48,16 @@ impl DepthImage {
         Ok(DepthImage { image, image_view })
     }
 
+    /// Recreates the depth image and its image view at the given `size`.
+    ///
+    /// The new resources are created before the old ones are destroyed. If
+    /// creating the new resources fails, the existing resources are left
+    /// untouched.
+    ///
+    /// # Errors
+    ///
+    /// Returns an [`ImageError`] if creating the new depth image or its image
+    /// view fails, or if destroying the previous image view or image fails.
     pub fn recreate(
         &mut self,
         backend: &mut ActiveGraphicsBackend,
@@ -46,7 +69,9 @@ impl DepthImage {
         Ok(())
     }
 
+    /// Returns the handle of the underlying depth image.
     pub fn image_handle(&self) -> ImageHandle { self.image.handle() }
 
+    /// Returns the handle of the underlying depth image view.
     pub fn image_view_handle(&self) -> ImageViewHandle { self.image_view.handle() }
 }

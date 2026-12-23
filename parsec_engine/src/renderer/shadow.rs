@@ -1,3 +1,9 @@
+//! Shadow rendering resources.
+//!
+//! This module defines [`RendererShadows`], which owns the renderpass, shaders,
+//! material, depth shadow texture, texture resource, and framebuffer used to
+//! render shadow maps.
+
 use parsec_engine_macros::embed_shader;
 
 use crate::{
@@ -24,15 +30,19 @@ use crate::{
     },
 };
 
+/// Holds the GPU resources used to render shadows.
 pub struct RendererShadows {
     vertex_shader: ShaderModule,
     fragment_shader: ShaderModule,
     material_base: MaterialBase,
     material: MaterialData,
+    /// The renderpass used for shadow map rendering.
     pub renderpass: Renderpass,
+    /// The framebuffer targeting the shadow texture.
     pub framebuffer: Framebuffer,
     shadow_texture: IntegratedImage,
     texture_resource_layout: PipelineResourceLayout,
+    /// The resource binding the shadow texture sampler for sampling shadows.
     pub texture_resource: PipelineResource,
 }
 
@@ -101,6 +111,15 @@ void main() {}
 );
 
 impl RendererShadows {
+    /// Creates all shadow rendering resources on the given graphics backend.
+    ///
+    /// # Errors
+    ///
+    /// Returns a [`RendererError`] if any underlying graphics resource
+    /// operation fails: building the shadow renderpass, vertex or fragment
+    /// shader modules, the material base, the shadow texture size or image,
+    /// the texture resource layout or resource, binding the shadow texture
+    /// sampler, or building the framebuffer.
     pub fn new(backend: &mut ActiveGraphicsBackend) -> Result<RendererShadows, RendererError> {
         let renderpass = RenderpassBuilder::new()
             .attachment(RenderpassAttachment {
@@ -193,6 +212,16 @@ impl RendererShadows {
         })
     }
 
+    /// Destroys all resources owned by this value on the given graphics
+    /// backend.
+    ///
+    /// # Errors
+    ///
+    /// Returns a [`RendererError`] if destroying any of the owned resources
+    /// fails: the texture resource, texture resource layout, shadow texture,
+    /// framebuffer, renderpass, material base, fragment shader, or vertex
+    /// shader. Destruction stops at the first failure, leaving later
+    /// resources undestroyed.
     pub fn destroy(self, backend: &mut ActiveGraphicsBackend) -> Result<(), RendererError> {
         self.texture_resource.destroy(backend)?;
         self.texture_resource_layout.destroy(backend)?;
@@ -206,7 +235,9 @@ impl RendererShadows {
         Ok(())
     }
 
+    /// Returns the material data used for shadow rendering.
     pub(crate) fn material(&self) -> &MaterialData { &self.material }
 
+    /// Returns the material base used for shadow rendering.
     pub(crate) fn material_base(&self) -> &MaterialBase { &self.material_base }
 }

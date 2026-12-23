@@ -1,3 +1,8 @@
+//! Asset library for registering, cooking, and loading assets.
+//!
+//! Assets are registered by name, cooked from source files into cached cooked
+//! files, and loaded into typed [`AssetHandle`]s.
+
 #[cfg(debug_assertions)]
 use std::path::Path;
 use std::{any::Any, collections::HashMap, marker::PhantomData};
@@ -11,6 +16,7 @@ use crate::{
     ecs::resources::Resources,
 };
 
+/// A typed handle identifying an asset of type `T` registered in an [`AssetLibrary`].
 #[derive(Debug, PartialEq, Eq)]
 pub struct AssetHandle<T: Asset> {
     asset_id: AssetId,
@@ -24,6 +30,10 @@ impl<T: Asset> Copy for AssetHandle<T> {}
 impl<T: Asset> AssetHandle<T> {
     pub(super) fn new(asset_id: AssetId) -> Self { Self { asset_id, _marker: PhantomData } }
 
+    /// Resolves this handle to a reference to the loaded asset in `library`.
+    ///
+    /// Returns `None` if the asset is not registered, is not loaded yet, or is
+    /// not of type `T`.
     pub fn resolve<'lib>(&self, library: &'lib AssetLibrary) -> Option<&'lib T> {
         match library.assets.get(&self.asset_id)? {
             (_, AssetSlot::Loaded(asset_any)) => asset_any.downcast_ref::<T>(),
@@ -39,55 +49,77 @@ pub(super) enum AssetSlot {
     Loaded(Box<dyn Any>),
 }
 
+/// Errors that can occur while loading a cooked asset.
 #[derive(Debug, thiserror::Error)]
 #[non_exhaustive]
 pub enum AssetLoadError {
+    /// The requested asset is not registered in the library.
     #[error("asset not found")]
     NotFound,
+    /// The cooked asset path doesn't exists or is not a regular file.
     #[error("cooked asset file not found")]
     CookedFileNotFound,
+    /// The registered asset has a different type than the one requested.
     #[error("asset is of a different type than requested")]
     TypeMismatch,
+    /// An I/O error occurred while reading or writing asset files.
     #[error(transparent)]
     IO(#[from] std::io::Error),
+    /// The system clock failed while checking source file modification times.
     #[error(transparent)]
     Time(#[from] std::time::SystemTimeError),
+    /// The cooked asset data could not be deserialized.
     #[error(transparent)]
     Parse(#[from] postcard::Error),
+    /// The asset specific loader returned an error.
     #[error("internal loader error: {0}")]
     Other(Box<dyn std::error::Error + Send + Sync + 'static>),
 }
 
+/// Errors that can occur while cooking an asset from its source file.
 #[derive(Debug, thiserror::Error)]
 #[non_exhaustive]
 pub enum AssetCookError {
+    /// The source file name has no valid extension.
     #[error("source file has no valid extension")]
     InvalidExtension,
+    /// No source file handler is registered for the file's extension.
     #[error("source file handler not found")]
     HandlerNotFound,
+    /// The source file does not exist.
     #[error("source file not found")]
     FileNotFound,
+    /// The asset name is invalid.
     #[error("invalid name")]
     InvalidName,
+    /// A requested subresource could not be found in the source file.
     #[error("unable to find  subresource in source file ")]
     SubresourceNotFound,
+    /// The asset is of a different type than requested.
     #[error("asset is of a different type than requested")]
     TypeMismatch,
+    /// An I/O error occurred while writing the cooked asset.
     #[error(transparent)]
     IO(#[from] std::io::Error),
+    /// The system clock failed while checking modification times.
     #[error(transparent)]
     Time(#[from] std::time::SystemTimeError),
+    /// Cooked asset data could not be serialized.
     #[error(transparent)]
     Parse(#[from] postcard::Error),
+    /// The source file handler returned an error.
     #[error("internal source file handler error: {0}")]
     Other(Box<dyn std::error::Error + Send + Sync + 'static>),
 }
 
+/// Errors that can occur while adding an asset to an [`AssetLibrary`].
 #[derive(Debug, thiserror::Error)]
 #[non_exhaustive]
 pub enum AssetAddError {
+    /// An asset with the same name is already registered.
     #[error("duplicate asset")]
     Duplicate,
+    /// The asset name is invalid.
     #[error("invalid name")]
     InvalidName,
 }
@@ -107,6 +139,7 @@ impl<T: Asset> CookedAssetBundle<T> {
     }
 }
 
+/// Registry of assets, their cooked/loaded state, and source file handlers.
 #[derive(Debug)]
 pub struct AssetLibrary {
     assets: HashMap<AssetId, (AssetDescription, AssetSlot)>,
@@ -123,6 +156,13 @@ impl AssetLibrary {
         }
     }
 
+    /// Registers a new unloaded asset under `asset_name`.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`AssetError::Add`] if an asset with the same name is already
+    /// registered ([`AssetAddError::Duplicate`]) or if the name is not a valid
+    /// asset name ([`AssetAddError::InvalidName`]).
     pub fn add_asset(&mut self, asset_name: &str) -> Result<(), AssetError> {
         if self.names.contains_key(asset_name) {
             return Err(AssetError::Add(asset_name.to_owned(), AssetAddError::Duplicate));
@@ -137,6 +177,9 @@ impl AssetLibrary {
         Ok(())
     }
 
+    /// Registers the source file handler `H` for its declared file extension.
+    ///
+    /// Replaces any previously registered handler for the same extension.
     pub fn add_source_file_handler<H: AssetSourceFileHandler>(&mut self) {
         self.source_file_handlers.insert(H::EXTENSION, H::extract_asset);
     }
@@ -174,6 +217,14 @@ impl AssetLibrary {
         Ok(())
     }
 
+    /// Cooks every registered asset from its source file, stopping at the first
+    /// failure.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`AssetError::Cook`] if any asset fails to cook, for example due
+    /// to an invalid extension, a missing source file handler or source file,
+    /// a handler error, or an I/O error writing the cooked file.
     pub fn cook_all(&self) -> Result<(), AssetError> {
         for (desc, _) in self.assets.values() {
             self.cook_asset(desc)?;
@@ -246,6 +297,18 @@ impl AssetLibrary {
         Ok(deserialized)
     }
 
+    /// Loads the asset named `asset_name` as type `T`, returning a handle to it.
+    ///
+    /// If the asset is already loaded, its existing handle is returned without
+    /// reloading. In debug builds, the cooked file is re-cooked when the source
+    /// file's modification time has changed.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`AssetError::Load`] if the asset is not registered, the
+    /// registered asset type differs from `T`, the cooked file is missing or
+    /// invalid, deserialization fails, the asset loader returns an error.
+    /// In debug builds returns [`AssetError::Cook`] if re-cooking fails.
     pub fn load<T: Asset>(
         &mut self,
         asset_name: &str,

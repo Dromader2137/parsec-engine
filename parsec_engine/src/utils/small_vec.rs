@@ -1,3 +1,10 @@
+//! Small-vector utility for storing up to eight `Copy` elements inline.
+//!
+//! This module is currently a commented-out work-in-progress and compiles to
+//! an empty module; the planned `SmallVec<T>` would wrap a fixed array of
+//! `MaybeUninit<T>` slots with an explicit length and a drop implementation
+//! that cleans up initialized elements.
+
 // use std::{fmt::Debug, mem::MaybeUninit};
 
 // A struct that allows you to store up to 8 elements and implements [`Copy`].

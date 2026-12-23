@@ -17,24 +17,31 @@ use crate::{
     math::vec::Vec2f,
 };
 
+/// Errors that can occur while running an [`App`]'s event loop or managing its resources.
 #[derive(Debug, thiserror::Error)]
 #[non_exhaustive]
 pub enum AppError {
+    /// The platform event loop failed to be created or run.
     #[error("event loop error: {0}")]
     EventLoop(#[from] winit::error::EventLoopError),
+    /// A temporary event resource could not be removed from the resource store.
     #[error("failed to remove event resource: {0}")]
     Resource(#[from] ResourceError),
 }
 
+/// Root application container that owns the ECS world, resources, systems, and asset library.
 #[allow(unused)]
 pub struct App {
+    /// Registered systems grouped by the [`SystemTrigger`] that runs them.
     pub systems: Systems,
+    /// Library of assets used by the application and its systems.
     pub assets: AssetLibrary,
     world: World,
     resources: Resources,
 }
 
 impl App {
+    /// Creates a new [`App`] with empty systems, world, resources, and asset library.
     pub fn new() -> App {
         App {
             systems: Systems::new(),
@@ -44,6 +51,16 @@ impl App {
         }
     }
 
+    /// Runs the application, either cooking all assets when `PARSEC_COOK_ASSETS` is set at
+    /// compile time or starting the platform event loop and dispatching systems.
+    ///
+    /// # Errors
+    ///
+    /// Returns a [`SystemError`] wrapping:
+    /// - an [`AssetError`](crate::assets::AssetError) from [`AssetLibrary::cook_all`] if
+    ///   `PARSEC_COOK_ASSETS` is set and cooking any registered asset fails;
+    /// - an [`AppError::EventLoop`] if creating the winit event loop or running it via
+    ///   `run_app` fails with a [`winit::error::EventLoopError`].
     pub fn execute(&mut self) -> Result<(), SystemError> {
         if option_env!("PARSEC_COOK_ASSETS").is_some() {
             self.assets.cook_all()?;
@@ -58,6 +75,8 @@ impl App {
         Ok(())
     }
 
+    /// Runs all systems registered for `system_trigger`; any [`SystemError`] raised by a system
+    /// is printed to standard output and otherwise ignored.
     pub fn execute_system(&mut self, system_trigger: SystemTrigger) {
         if let Err(err) = self.systems.fire_trigger(
             system_trigger,

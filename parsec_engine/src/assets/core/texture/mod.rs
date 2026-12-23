@@ -1,3 +1,8 @@
+//! Texture type, source file handler and asset definitions.
+//!
+//! Defines the texture asset type, its raw/cooked representations, and the
+//! errors that can occur while cooking or loading a texture.
+
 pub mod png;
 
 use crate::{
@@ -16,12 +21,14 @@ use crate::{
     renderer::integrated_image::{IntegratedImage, IntegratedImageBuilder, IntegratedImageError},
 };
 
+/// Raw input data used to cook a texture asset.
 pub struct TextureInput {
     width: u32,
     height: u32,
     pixel_data: Vec<u8>,
 }
 
+/// Serialized cooked representation of a texture asset.
 #[derive(Debug, serde::Serialize, serde::Deserialize)]
 pub struct TextureCooked {
     width: u32,
@@ -29,29 +36,39 @@ pub struct TextureCooked {
     pixel_data: Vec<u8>,
 }
 
+/// A loaded texture asset backed by an integrated graphics image.
 pub struct Texture {
     integrated_image: IntegratedImage,
 }
 
 impl Texture {
+    /// Returns the handle of the underlying GPU image.
     pub fn image_handle(&self) -> ImageHandle { self.integrated_image.image().handle() }
+    /// Returns the handle of the underlying image view.
     pub fn view_handle(&self) -> ImageViewHandle { self.integrated_image.view().handle() }
+    /// Returns the handle of the underlying image sampler.
     pub fn sampler_handle(&self) -> SamplerHandle { self.integrated_image.sampler().handle() }
 }
 
+/// Errors that can occur while cooking a texture asset.
 #[derive(Debug, thiserror::Error)]
 #[non_exhaustive]
 pub enum TextureCookError {}
 
+/// Errors that can occur while loading a texture asset.
 #[derive(Debug, thiserror::Error)]
 #[non_exhaustive]
 pub enum TextureLoadError {
+    /// The active graphics backend was not available in resources.
     #[error("graphics backend not found in resources")]
     GraphicsBackendNotFound,
+    /// A buffer operation failed.
     #[error(transparent)]
     Buffer(#[from] BufferError),
+    /// An integrated image operation failed.
     #[error(transparent)]
     IntegratedImage(#[from] IntegratedImageError),
+    /// An image operation failed.
     #[error(transparent)]
     Image(#[from] ImageError),
 }

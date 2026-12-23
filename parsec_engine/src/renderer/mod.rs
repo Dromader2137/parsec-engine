@@ -59,47 +59,68 @@ use crate::{
     utils::identifiable::IdStore,
 };
 
+/// Errors produced by the built-in renderer.
 #[derive(Debug, thiserror::Error)]
 #[non_exhaustive]
 pub enum RendererError {
+    /// A required ECS resource was not found or was already borrowed.
     #[error("resource '{0}' not found or already borrowed")]
     ResourceNotFound(&'static str),
+    /// Mesh data with the given ID was not found.
     #[error("mesh data {0} not found")]
     MeshDataNotFound(u32),
+    /// Material data with the given ID was not found.
     #[error("material data {0} not found")]
     MaterialDataNotFound(u32),
+    /// Material base with the given ID was not found.
     #[error("material base {0} not found")]
     MaterialBaseNotFound(u32),
+    /// Camera data with the given ID was not found.
     #[error("camera data {0} not found")]
     CameraDataNotFound(u32),
+    /// Transform data with the given ID was not found.
     #[error("transform data {0} not found")]
     TransformDataNotFound(u32),
+    /// A mesh asset has not been loaded.
     #[error("mesh asset not loaded")]
     MeshAssetNotLoaded,
+    /// A graphics backend error occurred.
     #[error(transparent)]
     Backend(#[from] BackendError),
+    /// A buffer error occurred.
     #[error(transparent)]
     Buffer(#[from] BufferError),
+    /// A pipeline error occurred.
     #[error(transparent)]
     Pipeline(#[from] PipelineError),
+    /// A renderpass error occurred.
     #[error(transparent)]
     Renderpass(#[from] RenderpassError),
+    /// A framebuffer error occurred.
     #[error(transparent)]
     Framebuffer(#[from] FramebufferError),
+    /// An image error occurred.
     #[error(transparent)]
     Image(#[from] ImageError),
+    /// An integrated image error occurred.
     #[error(transparent)]
     IntegratedImage(#[from] IntegratedImageError),
+    /// A shader error occurred.
     #[error(transparent)]
     Shader(#[from] ShaderError),
+    /// A window error occurred.
     #[error(transparent)]
     Window(#[from] WindowError),
+    /// An event loop access error occurred.
     #[error(transparent)]
     EventLoopAccess(#[from] EventLoopAccessError),
+    /// An ECS world error occurred.
     #[error(transparent)]
     World(#[from] WorldError),
+    /// An ECS resource error occurred.
     #[error(transparent)]
     Resource(#[from] ResourceError),
+    /// A material asset has not been loaded.
     #[error("material asset not loaded")]
     MaterialAssetNotLoaded,
 }
@@ -137,21 +158,56 @@ fn create_commad_lists(
     (0..frames_in_flight).map(|_| backend.create_command_list()).collect()
 }
 
+/// ECS resource flag indicating that size-dependent renderer resources must be recreated.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub struct ResizeFlag(pub bool);
+pub struct ResizeFlag(
+    /// Whether a resize is pending.
+    pub bool,
+);
+/// ECS resource storing the index of the frame currently being rendered.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub struct RendererCurrentFrame(pub u32);
+pub struct RendererCurrentFrame(
+    /// Current frame index within the frames-in-flight cycle.
+    pub u32,
+);
+/// ECS resource storing the number of frames that can be in flight at once.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub struct RendererFramesInFlight(pub u32);
+pub struct RendererFramesInFlight(
+    /// Number of frames in flight.
+    pub u32,
+);
+/// ECS resource holding the main renderpass used by the renderer.
 #[derive(Debug, Clone, PartialEq)]
-pub struct RendererMainRenderpass(pub Renderpass);
+pub struct RendererMainRenderpass(
+    /// The main renderpass.
+    pub Renderpass,
+);
+/// ECS resource holding the swapchain present images managed by the renderer.
 #[derive(Debug)]
-pub struct RendererPresentImages(pub Vec<PresentImage>);
+pub struct RendererPresentImages(
+    /// The swapchain present images.
+    pub Vec<PresentImage>,
+);
+/// ECS resource holding the depth image used by the renderer.
 #[derive(Debug)]
-pub struct RendererDepthImage(pub DepthImage);
+pub struct RendererDepthImage(
+    /// The depth image.
+    pub DepthImage,
+);
+/// ECS resource holding the framebuffers matching the swapchain images.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct RendererFramebuffers(pub Vec<Framebuffer>);
+pub struct RendererFramebuffers(
+    /// The renderer framebuffers.
+    pub Vec<Framebuffer>,
+);
 
+/// Initializes the built-in renderer and registers its ECS resources.
+///
+/// # Errors
+///
+/// Returns an error if a required resource is missing or already borrowed, or if creating the
+/// renderer's renderpass, swapchain images, depth image, framebuffers, synchronization objects,
+/// command lists, shadows, or lights fails.
 pub fn init_renderer(ctx: Ctx) -> Result<(), SystemError> { Ok(try_init_renderer(ctx)?) }
 
 fn try_init_renderer(ctx: Ctx) -> Result<(), RendererError> {
@@ -266,6 +322,26 @@ fn recreate_size_dependent_components(
     Ok(())
 }
 
+/// Renders the current frame and presents it to the window.
+///
+/// If the window is minimized this returns successfully without rendering. If a resize is
+/// pending, the size-dependent renderer resources are recreated and the frame is skipped.
+///
+/// # Errors
+///
+/// Returns an error if a required renderer resource is missing or already borrowed, if
+/// recreating size-dependent resources fails, if a referenced mesh, material, material base,
+/// camera, or transform is not found, or if the graphics backend fails while starting, submitting,
+/// presenting, or synchronizing the frame.
+///
+/// # Panics
+///
+/// Panics if `RendererCurrentFrame` is out of range for the frame synchronization objects or
+/// command lists, if `RendererFramesInFlight` is zero (which causes a modulo by zero when
+/// advancing the current frame), or if the backend returns an out-of-range present index when
+/// indexing `RendererFramebuffers` or the image synchronization objects. This can happen if the
+/// public tuple fields of `RendererCurrentFrame` or `RendererFramesInFlight` are mutated
+/// inconsistently.
 pub fn render(ctx: Ctx) -> Result<(), SystemError> { Ok(try_render(ctx)?) }
 
 fn try_render(ctx: Ctx) -> Result<(), RendererError> {
@@ -416,6 +492,11 @@ fn try_render(ctx: Ctx) -> Result<(), RendererError> {
     Ok(())
 }
 
+/// Clears the renderer's draw queue for the next frame.
+///
+/// # Errors
+///
+/// Returns an error if the draw queue resource is missing or already borrowed.
 pub fn queue_clear(ctx: Ctx) -> Result<(), SystemError> {
     get_resource_mut::<Vec<Draw>>(ctx.resources)?.clear();
     Ok(())

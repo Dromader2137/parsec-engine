@@ -8,11 +8,14 @@ use crate::{
     error::SystemError,
 };
 
+/// Errors that can occur during time operations.
 #[derive(Debug, thiserror::Error)]
 #[non_exhaustive]
 pub enum TimeError {
+    /// The time resource could not be found.
     #[error("time resource not found")]
     TimeNotFound,
+    /// A system time operation failed.
     #[error(transparent)]
     SystemTime(#[from] SystemTimeError),
 }
@@ -48,6 +51,11 @@ impl Time {
     /// Gets current frame time. May differ slightly from [`SystemTime::now()`].
     pub fn current_time(&self) -> SystemTime { self.current_time }
 
+    /// Gets the time elapsed since application start, in seconds.
+    ///
+    /// # Errors
+    ///
+    /// Returns a [`SystemTimeError`] if the current time precedes the start time.
     pub fn elapsed_time(&self) -> Result<f64, SystemTimeError> {
         self.current_time.duration_since(self.start_time).map(|x| x.as_millis() as f64 / 1000.0)
     }

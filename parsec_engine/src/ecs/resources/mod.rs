@@ -15,7 +15,9 @@ use crate::ecs::resources::{
 
 /// Marks a type as a resource that can be stored in a global storage.
 pub trait ResourceMarker: Send + Sync + 'static {
+    /// Returns the unique type identifier of this resource.
     fn resource_id(&self) -> TypeId;
+    /// Erases this resource into a boxed [`Any`] trait object.
     fn as_any(self: Box<Self>) -> Box<dyn Any + Send + Sync + 'static>;
 }
 
@@ -24,6 +26,7 @@ impl<T: Send + Sync + 'static> ResourceMarker for T {
     fn as_any(self: Box<Self>) -> Box<dyn Any + Send + Sync + 'static> { self }
 }
 
+/// Global storage that owns resources and tracks the dependencies between them.
 #[derive(Debug)]
 pub struct Resources {
     resources: HashMap<TypeId, ResourceData>,
@@ -64,6 +67,14 @@ impl Resources {
         self.resources.insert(type_id, ResourceData::new_any(resource));
     }
 
+    /// Records that resource `R` depends on resource `D`.
+    ///
+    /// # Errors
+    ///
+    /// - [`ResourceError::CircularityNotAllowed`] if adding the dependency would create a
+    ///   dependency cycle.
+    /// - [`ResourceError::ResourceNotFound`] if resource `R` or resource `D` is not present in
+    ///   the storage.
     pub fn add_dependency<R: ResourceMarker, D: ResourceMarker>(
         &mut self,
     ) -> Result<(), ResourceError> {
@@ -101,6 +112,14 @@ impl Resources {
         ResourceMut::new(value, borrowing_stats.clone()).ok()
     }
 
+    /// Gets a mutable borrow of resource `R`, inserting `res` first if no resource of that type
+    /// exists yet.
+    ///
+    /// # Panics
+    ///
+    /// Panics if a resource of type `R` already exists but cannot be mutably borrowed (for
+    /// example, because it is currently borrowed elsewhere), or if the stored resource's type
+    /// identifier does not match `TypeId::of::<R>()`.
     pub fn get_add<'a, R: ResourceMarker>(&'a mut self, res: R) -> ResourceMut<'a, R> {
         let resource_id = TypeId::of::<R>();
         if !self.resources.contains_key(&resource_id) {
@@ -183,21 +202,29 @@ impl Drop for Resources {
     }
 }
 
+/// Errors that can occur when borrowing, adding, removing, or linking resources.
 #[derive(thiserror::Error, Debug, Clone, Copy, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum ResourceError {
+    /// A shared borrow of the resource could not be acquired.
     #[error("failed to borrow resource")]
     UnableToBorrow,
+    /// A mutable borrow of the resource could not be acquired.
     #[error("failed to mutably borrow resource")]
     UnableToBorrowMutably,
+    /// A resource of the requested type already exists in storage.
     #[error("resource of this type already exists")]
     ResourceAlreadyExists,
+    /// The resource is also stored somewhere else and cannot be uniquely owned.
     #[error("resource of this type is also stored somewhere else")]
     ResourceNotUnique,
+    /// No resource with the given type name exists in storage.
     #[error("resource '{0}' not found")]
     ResourceNotFound(&'static str),
+    /// Other resources depend on this resource, so it cannot be removed.
     #[error("other resources depend on this one so it can't be deleted")]
     ResourceDependedOn,
+    /// Adding the dependency would introduce a cycle between resources.
     #[error("circular resource dependencies are not allowed")]
     CircularityNotAllowed,
 }

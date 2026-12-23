@@ -1,3 +1,9 @@
+//! Shader type, source file handler and asset definitions.
+//!
+//! Defines the shader asset types, cooking and loading implementations, and
+//! error types used when compiling shader source into SPIR-V and building
+//! graphics shader modules.
+
 use crate::{
     assets::{Asset, library::AssetLibrary},
     ecs::resources::Resources,
@@ -11,42 +17,57 @@ use crate::{
 
 pub mod file_handler;
 
+/// Raw shader source input provided to shader asset cooking.
 #[derive(Debug)]
 pub struct InputShader {
+    /// Shader file extension identifying the shader stage, such as `"vert"` or `"frag"`.
     pub shader_extension: String,
+    /// Source code of the shader.
     pub shader_code: String,
 }
 
+/// Cooked shader data containing the compiled SPIR-V code and shader stage.
 #[derive(Debug, serde::Serialize, serde::Deserialize)]
 pub struct CookedShader {
     shader_type: ShaderType,
     spirv_compiled_code: Vec<u32>,
 }
 
+/// Loaded shader asset containing its stage type and compiled shader module.
 #[derive(Debug)]
 pub struct Shader {
+    /// Shader stage type of the loaded module.
     pub shader_type: ShaderType,
+    /// Compiled shader module.
     pub module: ShaderModule,
 }
 
+/// Errors that can occur while cooking a shader asset.
 #[derive(Debug, thiserror::Error)]
 #[non_exhaustive]
 pub enum ShaderCookError {
+    /// The shader extension is not a supported shader stage.
     #[error("invalid shader extension '{0}'")]
     InvalidShaderExtension(String),
+    /// Compiling the shader source failed.
     #[error("failed to compile shader: {0}")]
     Compilation(shaderc::Error),
+    /// Creating the shader compiler failed.
     #[error("failed to create compiler: {0}")]
     CompilerInitialization(shaderc::Error),
+    /// Converting the compiled SPIR-V output failed.
     #[error(transparent)]
     Reinterpret(#[from] ShaderError),
 }
 
+/// Errors that can occur while loading a cooked shader asset.
 #[derive(Debug, thiserror::Error)]
 #[non_exhaustive]
 pub enum ShaderLoadError {
+    /// No active graphics backend was found in the resources.
     #[error("graphics backend not found in resources")]
     GraphicsBackendNotFound,
+    /// Building the shader module failed.
     #[error(transparent)]
     Build(#[from] ShaderError),
 }
@@ -59,6 +80,19 @@ impl Asset for Shader {
 
     const ASSET_TYPE: &'static str = "shader";
 
+    /// Compiles the shader source into cooked SPIR-V data.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`ShaderCookError::CompilerInitialization`] if the shader
+    /// compiler cannot be created, [`ShaderCookError::Compilation`] if the
+    /// shader source fails to compile, or [`ShaderCookError::Reinterpret`] if
+    /// the compiled SPIR-V output cannot be reinterpreted.
+    ///
+    /// # Panics
+    ///
+    /// Panics if `input_data.shader_extension` is not `"vert"` or `"frag"`,
+    /// as the match selecting the shader kind panics on an invalid extension.
     fn cook(input_data: Self::Input) -> Result<Self::Cooked, Self::CookError> {
         let compiler = shaderc::Compiler::new().map_err(ShaderCookError::CompilerInitialization)?;
         let spv = compiler
@@ -83,6 +117,13 @@ impl Asset for Shader {
         Ok(CookedShader { shader_type, spirv_compiled_code: code })
     }
 
+    /// Loads a cooked shader into a shader asset.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`ShaderLoadError::GraphicsBackendNotFound`] if no active
+    /// graphics backend is available in the resources, or
+    /// [`ShaderLoadError::Build`] if building the shader module fails.
     fn load(
         cooked: Self::Cooked,
         _assets: &mut AssetLibrary,

@@ -1,3 +1,9 @@
+//! Asset source file handler for Wavefront `.obj` meshes.
+//!
+//! Parses the supported subset of the OBJ format into engine meshes, grouping
+//! geometry by object (`o`) or group (`g`) names so each named mesh can be
+//! cooked as a subresource.
+
 use std::{collections::HashMap, str::SplitWhitespace};
 
 use crate::{
@@ -22,6 +28,7 @@ enum ObjError {
     NoMesh,
 }
 
+/// Source file handler that cooks Wavefront `.obj` files into [`Mesh`] assets.
 pub struct ObjFileHandler;
 
 impl AssetSourceFileHandler for ObjFileHandler {

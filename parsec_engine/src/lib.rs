@@ -1,3 +1,9 @@
+//! Core engine for the Parsec game engine.
+//!
+//! This crate brings together the application loop, asset loading, ECS,
+//! graphics and rendering abstractions, input handling, math utilities,
+//! timing, and shared error types used by Parsec-based games.
+
 #![deny(clippy::unwrap_used)]
 #![deny(clippy::expect_used)]
 

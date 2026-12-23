@@ -93,20 +93,33 @@ impl Default for Systems {
 
 /// Marks a type that is a system.
 pub trait System: Send + Sync + 'static {
+    /// Executes the system once with the given execution context.
+    ///
+    /// # Errors
+    ///
+    /// Returns a [`SystemError`] if the underlying system logic fails while
+    /// processing the context.
     fn run<'a>(&mut self, ctx: Ctx<'a>) -> Result<(), SystemError>;
 }
 
+/// Converts a callable into a [`System`], using `Marker` to select how the
+/// callable's signature is interpreted.
 pub trait IntoSystem<Marker> {
+    /// The [`System`] type produced by this conversion.
     type ResultingSystem: System;
+    /// Converts `self` into its resulting system type.
     fn into_system(self) -> Self::ResultingSystem;
 }
 
+/// A system backed by a callable function or closure.
 pub struct FunctionSystem<F, Marker> {
     function: F,
     _marker: PhantomData<Marker>,
 }
 
+/// Marker type for callables that accept a [`Ctx`] and return `()`.
 pub struct CtxMarker;
+/// Marker type for callables that accept a [`Ctx`] and return a [`Result`].
 pub struct CtxResultMarker;
 
 impl<F> IntoSystem<CtxMarker> for F

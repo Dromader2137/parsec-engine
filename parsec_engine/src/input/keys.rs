@@ -30,6 +30,7 @@ impl Default for Keys {
 }
 
 impl Keys {
+    /// Creates an empty `Keys` store with no keys in any state.
     pub fn new() -> Keys {
         Keys { pressed: HashSet::new(), down: HashSet::new(), up: HashSet::new() }
     }

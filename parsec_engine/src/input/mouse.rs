@@ -1,6 +1,8 @@
 //! Module responsible for mouse interaction.
 
+/// A mouse button identifier.
 pub type MouseButton = winit::event::MouseButton;
+/// The pressed or released state of a mouse button.
 pub type MouseButtonState = winit::event::ElementState;
 
 use std::collections::HashSet;
@@ -70,10 +72,13 @@ impl Mouse {
         }
     }
 
+    /// Returns the mouse position delta accumulated since the last clear.
     pub fn positon_delta(&self) -> Vec2f { self.position_delta }
 
+    /// Returns the mouse wheel delta.
     pub fn wheel_delta(&self) -> Vec2f { self.wheel_delta }
 
+    /// Returns the current mouse position.
     pub fn position(&self) -> Vec2f { self.position }
 
     fn set_position(&mut self, new_position: Vec2f) { self.position = new_position; }

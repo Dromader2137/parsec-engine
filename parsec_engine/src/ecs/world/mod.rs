@@ -24,17 +24,23 @@ pub mod query;
 pub mod remove_component;
 pub mod spawn;
 
+/// Errors that can occur when operating on a [`World`].
 #[derive(thiserror::Error, Debug, Clone, Copy, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum WorldError {
+    /// Failed to spawn a new entity.
     #[error("failed to spawn entity: {0}")]
     Spawn(ArchetypeError),
+    /// Failed to delete an entity.
     #[error("failed to delete entity: {0}")]
     Delete(ArchetypeError),
+    /// Failed to add components to an entity.
     #[error("failed to add components: {0}")]
     AddComponent(ArchetypeError),
+    /// Failed to delete components from an entity.
     #[error("failed to delete components: {0}")]
     DeleteComponent(ArchetypeError),
+    /// Failed to create or execute a query.
     #[error("failed to query: {0}")]
     Query(ArchetypeError),
 }
@@ -52,9 +58,15 @@ impl Default for World {
 
 create_counter! {ENTITY_ID_COUNTER}
 impl World {
+    /// Creates a new empty [`World`].
     pub fn new() -> Self { Self { archetypes: HashMap::new() } }
 
     /// Creates a query for all entities matching `T`.
+    ///
+    /// # Errors
+    ///
+    /// - If `T` can't produce a valid [`ArchetypeId`].
+    /// - If `T` can't be prepared for a matching [archetype][Archetype], for example because a column is already borrowed in an incompatible way or a required component type is missing.
     pub fn query<T: Fetch>(&self) -> Result<Query<T>, WorldError> {
         Query::<T>::from_world(self).map_err(WorldError::Query)
     }

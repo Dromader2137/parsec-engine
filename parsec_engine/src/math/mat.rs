@@ -9,7 +9,10 @@ use crate::math::vec::{Vec2f, Vec3f};
 /// 4x4 matrix of floats.
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Default, Serialize, Deserialize)]
 #[repr(C)]
-pub struct Matrix4f(pub [[f32; 4]; 4]);
+pub struct Matrix4f(
+    /// The matrix elements.
+    pub [[f32; 4]; 4],
+);
 
 impl Mul for Matrix4f {
     type Output = Self;
@@ -29,6 +32,8 @@ impl Mul for Matrix4f {
 }
 
 impl Matrix4f {
+    /// Creates a matrix from a 4x4 array, transposing `val` so that the
+    /// resulting element at row `i`, column `j` is `val[j][i]`.
     pub fn new(val: [[f32; 4]; 4]) -> Matrix4f {
         Matrix4f([
             [val[0][0], val[1][0], val[2][0], val[3][0]],
@@ -111,6 +116,9 @@ impl Matrix4f {
         ])
     }
 
+    /// A subimage matrix mapping the rectangle from `from` to `to` into
+    /// normalized coordinates, scaling by `to - from` and translating by `from`
+    /// on the x and y axes while leaving z unchanged.
     pub fn subimage(from: Vec2f, to: Vec2f) -> Matrix4f {
         let diff = to - from;
         Matrix4f::new([

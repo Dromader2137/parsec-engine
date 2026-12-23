@@ -1,3 +1,11 @@
+//! Per-camera GPU projection data and the systems that maintain it.
+//!
+//! Each camera is associated with a [`CameraData`] instance holding its
+//! projection matrix, uniform buffer, and pipeline resource. The
+//! [`CameraDataManager`] maps camera component IDs to stored [`CameraData`]
+//! identifiers, while [`add_camera_data`] and [`update_camera_data`] create and
+//! refresh that data as cameras are added or modified.
+
 use std::collections::HashMap;
 
 use crate::{
@@ -22,20 +30,36 @@ use crate::{
     },
 };
 
+/// Graphics data associated with a single camera.
+///
+/// Holds the camera's current projection matrix together with the uniform
+/// buffer and pipeline resource used to expose it to shaders.
 pub struct CameraData {
     camera_data_id: IdType,
+    /// The camera's current perspective projection matrix.
     pub projection_matrix: Matrix4f,
+    /// GPU uniform buffer containing the projection matrix.
     pub projection_buffer: Buffer,
     projection_layout: PipelineResourceLayout,
+    /// Pipeline resource binding the projection buffer to the vertex stage.
     pub projection_resource: PipelineResource,
 }
 
+/// Maps camera component identifiers to their stored camera data identifiers.
 pub struct CameraDataManager {
+    /// Lookup from a camera's component ID to its index in the camera data store.
     pub component_to_data: HashMap<u32, u32>,
 }
 
 create_counter! {ID_COUNTER}
 impl CameraData {
+    /// Creates the GPU resources and projection matrix for a camera.
+    ///
+    /// # Errors
+    ///
+    /// Returns a [`RendererError`] if the projection buffer or pipeline
+    /// resource layout cannot be created by the graphics backend, or if the
+    /// pipeline resource cannot be created or bound to the projection buffer.
     pub fn new(
         backend: &mut ActiveGraphicsBackend,
         window: &Window,
@@ -65,6 +89,13 @@ impl CameraData {
         })
     }
 
+    /// Destroys the camera's GPU resources.
+    ///
+    /// # Errors
+    ///
+    /// Returns a [`RendererError`] if destroying the projection buffer, the
+    /// projection resource, or the projection layout fails in the graphics
+    /// backend.
     pub fn destroy(self, backend: &mut ActiveGraphicsBackend) -> Result<(), RendererError> {
         self.projection_buffer.destroy(backend)?;
         self.projection_resource.destroy(backend)?;
@@ -77,6 +108,18 @@ impl Identifiable for CameraData {
     fn id(&self) -> IdType { self.camera_data_id }
 }
 
+/// System that creates [`CameraData`] for cameras that do not have it yet.
+///
+/// Iterates over all [`Camera`] components and, for each camera lacking an
+/// entry in [`CameraDataManager::component_to_data`], creates its GPU data and
+/// records the new mapping.
+///
+/// # Errors
+///
+/// Returns a [`SystemError`] if the required `Window`, `ActiveGraphicsBackend`,
+/// `IdStore<CameraData>`, or `CameraDataManager` resources are missing or
+/// already borrowed, if querying [`Camera`] components fails, or if creating
+/// new camera data fails.
 pub fn add_camera_data(ctx: Ctx) -> Result<(), SystemError> {
     let window = get_resource::<Window>(ctx.resources)?;
     let mut backend = get_resource_mut::<ActiveGraphicsBackend>(ctx.resources)?;
@@ -103,6 +146,20 @@ pub fn add_camera_data(ctx: Ctx) -> Result<(), SystemError> {
     Ok(())
 }
 
+/// System that refreshes the projection matrices of existing camera data.
+///
+/// For every [`Camera`] with an entry in
+/// [`CameraDataManager::component_to_data`], recomputes its perspective
+/// projection matrix using the current window aspect ratio and uploads it to
+/// the camera's projection buffer.
+///
+/// # Errors
+///
+/// Returns a [`SystemError`] if the required `Window`,
+/// `ActiveGraphicsBackend`, `IdStore<CameraData>`, or `CameraDataManager`
+/// resources are missing or already borrowed, if querying [`Camera`]
+/// components fails, if a mapped camera data ID cannot be found in the store
+/// ([`RendererError::CameraDataNotFound`]), or if uploading the buffer fails.
 pub fn update_camera_data(ctx: Ctx) -> Result<(), SystemError> {
     let window = get_resource::<Window>(ctx.resources)?;
     let mut backend = get_resource_mut::<ActiveGraphicsBackend>(ctx.resources)?;

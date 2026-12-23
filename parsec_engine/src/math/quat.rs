@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 
 use super::{mat::Matrix4f, vec::Vec3f};
 
+/// A quaternion represented by scalar part `r` and vector parts `i`, `j`, `k`.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct Quat {
     i: f32,
@@ -54,12 +55,16 @@ impl MulAssign<Quat> for Vec3f {
 }
 
 impl Quat {
+    /// The identity quaternion, representing no rotation.
     pub const IDENTITY: Quat = Quat { r: 1.0, i: 0.0, j: 0.0, k: 0.0 };
 
+    /// Creates a quaternion from scalar part `r` and vector parts `i`, `j`, `k`.
     pub fn new(r: f32, i: f32, j: f32, k: f32) -> Quat { Quat { i, j, k, r } }
 
+    /// Returns the inverse of this quaternion by negating its vector parts.
     pub fn invert(self) -> Quat { Quat::new(self.r, -self.i, -self.j, -self.k) }
 
+    /// Converts this quaternion into a 4x4 rotation matrix.
     pub fn into_matrix(&self) -> Matrix4f {
         Matrix4f::new([
             [
@@ -84,6 +89,7 @@ impl Quat {
         ])
     }
 
+    /// Creates a quaternion from Euler angles (in radians) around the x, y, and z axes.
     pub fn from_euler(angles: Vec3f) -> Quat {
         let cu = (angles.x / 2.0).cos();
         let cv = (angles.y / 2.0).cos();

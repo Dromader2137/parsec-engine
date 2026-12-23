@@ -1,3 +1,11 @@
+//! Per-frame directional light data and its GPU storage buffer.
+//!
+//! This module defines [`DirectionalLightData`] for a single shadow-casting
+//! directional light, [`RendererLightsData`] for the packed array of lights
+//! uploaded to the GPU, and [`RendererLights`] which owns the backing storage
+//! buffer and pipeline resource. The [`update_light_data`] system gathers light
+//! components from the ECS world and uploads them each frame.
+
 use crate::{
     ctx::Ctx,
     error::SystemError,
@@ -20,8 +28,10 @@ use crate::{
     },
 };
 
+/// Maximum number of directional lights that can be stored at once.
 pub const MAX_LIGHT_COUNT: usize = 4;
 
+/// GPU-facing data for a single directional light.
 #[derive(Debug, Default, Clone, Copy)]
 #[repr(C)]
 pub struct DirectionalLightData {
@@ -31,23 +41,35 @@ pub struct DirectionalLightData {
     color: Vec4f,
 }
 
+/// Packed light data uploaded to the GPU as a storage buffer.
 #[derive(Debug, Default, Clone, Copy)]
 #[repr(C)]
 pub struct RendererLightsData {
+    /// Number of active lights stored in `data`.
     pub light_count: u32,
     _pad: [u32; 3],
     data: [DirectionalLightData; MAX_LIGHT_COUNT],
 }
 
+/// Owns the light storage buffer and its GPU pipeline resource.
 pub struct RendererLights {
+    /// CPU-side light data mirrored into the GPU buffer.
     pub data: RendererLightsData,
     data_buffer: Buffer,
     data_changed: bool,
     resource_layout: PipelineResourceLayout,
+    /// Pipeline resource used to bind the light buffer during rendering.
     pub resource: PipelineResource,
 }
 
 impl RendererLights {
+    /// Creates the light storage buffer and its pipeline resource on `backend`.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`RendererError::Buffer`] if the storage buffer cannot be
+    /// created, or [`RendererError::Pipeline`] if the resource layout,
+    /// resource creation, or buffer binding fails on the backend.
     pub fn new(backend: &mut ActiveGraphicsBackend) -> Result<RendererLights, RendererError> {
         let data = RendererLightsData {
             light_count: 0,
@@ -73,6 +95,16 @@ impl RendererLights {
         Ok(RendererLights { data, data_buffer, data_changed: false, resource_layout, resource })
     }
 
+    /// Appends a directional light to the light data array.
+    ///
+    /// The light is placed into the next slot determined by
+    /// [`RendererLightsData::light_count`] and marks the data as changed.
+    ///
+    /// # Panics
+    ///
+    /// Panics if more than [`MAX_LIGHT_COUNT`] (4) lights have been added
+    /// without calling [`Self::clear_data`], because the light index exceeds
+    /// the fixed-size `data` array and is used for unchecked indexing.
     pub fn add_light_data(
         &mut self,
         light_pos: Vec3f,
@@ -103,14 +135,28 @@ impl RendererLights {
         self.data_changed = true;
     }
 
+    /// Resets the active light count to zero, discarding all stored lights.
     pub fn clear_data(&mut self) { self.data.light_count = 0; }
 
+    /// Uploads the current CPU-side light data to the GPU storage buffer.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`RendererError::Buffer`] if the backend fails to update the
+    /// storage buffer.
     pub fn update_buffer(&self, backend: &mut ActiveGraphicsBackend) -> Result<(), RendererError> {
         backend
             .update_buffer(self.data_buffer.handle(), BufferContent::from_slice(&[self.data]))?;
         Ok(())
     }
 
+    /// Destroys the pipeline resource, its layout, and the storage buffer.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`RendererError::Pipeline`] if the backend fails to delete the
+    /// pipeline resource or resource layout, or [`RendererError::Buffer`] if
+    /// the backend fails to delete the storage buffer.
     pub fn destroy(self, backend: &mut ActiveGraphicsBackend) -> Result<(), RendererError> {
         self.resource.destroy(backend)?;
         self.resource_layout.destroy(backend)?;
@@ -119,6 +165,23 @@ impl RendererLights {
     }
 }
 
+/// Gathers all `(Light, Transform)` entities and uploads their data to the GPU.
+///
+/// Clears the existing light data, adds each entity's light, then updates the
+/// storage buffer.
+///
+/// # Errors
+///
+/// Returns [`SystemError`] wrapping [`RendererError::ResourceNotFound`] if the
+/// graphics backend or [`RendererLights`] resource is missing or already
+/// borrowed, [`RendererError::World`] if the entity query fails, or
+/// [`RendererError::Buffer`] if the storage buffer update fails.
+///
+/// # Panics
+///
+/// Panics if the world contains more than [`MAX_LIGHT_COUNT`] (4) lights, as
+/// each light is added via [`RendererLights::add_light_data`], which performs
+/// unchecked indexing beyond the fixed-size light array.
 pub fn update_light_data(ctx: Ctx) -> Result<(), SystemError> {
     let mut backend = get_resource_mut::<ActiveGraphicsBackend>(ctx.resources)?;
     let mut light_data = get_resource_mut::<RendererLights>(ctx.resources)?;

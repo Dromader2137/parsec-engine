@@ -1,3 +1,10 @@
+//! System bundle that wires up the graphics backend and renderer systems.
+//!
+//! [`GraphicsBundle`] registers the systems responsible for window and backend
+//! initialization, per-frame camera/transform/light data updates, automatic draw
+//! queue population, rendering, and redraw/resize handling for a chosen
+//! [`GraphicsBackend`].
+
 use std::marker::PhantomData;
 
 use crate::{
@@ -17,6 +24,12 @@ use crate::{
     },
 };
 
+/// A [`SystemBundle`] that registers graphics and rendering systems for the
+/// backend type `B`.
+///
+/// Inserting this bundle adds systems for initializing the window and active
+/// graphics backend, updating render data, enqueueing draws, rendering frames,
+/// and responding to window update, resize, and end-of-frame events.
 pub struct GraphicsBundle<B: GraphicsBackend> {
     _marker: PhantomData<B>,
 }

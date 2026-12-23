@@ -1,3 +1,8 @@
+//! Asset source file handlers for shader files.
+//!
+//! Provides handlers that cook vertex shader (`.vert`) and fragment shader (`.frag`)
+//! source files into `Shader` assets.
+
 use crate::assets::{
     core::shader::{InputShader, Shader},
     library::AssetCookError,
@@ -15,6 +20,7 @@ fn cook_shader(
     ctx.cook_asset::<Shader>(InputShader { shader_extension: extension.to_string(), shader_code })
 }
 
+/// Handles extraction and cooking of vertex shader source files with the `.vert` extension.
 pub struct VertexShaderFileHandler;
 
 impl AssetSourceFileHandler for VertexShaderFileHandler {
@@ -25,6 +31,7 @@ impl AssetSourceFileHandler for VertexShaderFileHandler {
     }
 }
 
+/// Handles extraction and cooking of fragment shader source files with the `.frag` extension.
 pub struct FragmentShaderFileHandler;
 
 impl AssetSourceFileHandler for FragmentShaderFileHandler {

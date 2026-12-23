@@ -1,5 +1,14 @@
-//! Module responsible for interaction with the Vulkan API. (Incomplete, undocumented and subject
-//! to change).
+//! Vulkan backend for `parsec_engine`.
+//!
+//! This crate implements the [`GraphicsBackend`] trait on top of the Vulkan
+//! API. It provides [`VulkanBackend`], which owns the Vulkan instance, device,
+//! swapchain, and all GPU resources created through the graphics backend
+//! interface, as well as the [`create_counter!`] macro used internally to
+//! generate per-type ID counters.
+//!
+//! # Warning
+//!
+//! This module is incomplete, undocumented, and subject to change.
 
 #![feature(linked_list_cursors)]
 
@@ -97,6 +106,15 @@ mod surface;
 mod swapchain;
 mod utils;
 
+/// Defines a lazily initialized static counter for generating unique IDs.
+///
+/// The macro creates a `static` item of type
+/// `std::sync::LazyLock<parsec_engine::utils::id_counter::IdCounter>` with the
+/// given name, initialized on first access using `IdCounter::default()`.
+///
+/// # Parameters
+///
+/// * `$name` - The identifier of the static counter to define.
 #[macro_export]
 macro_rules! create_counter {
     ($name:ident) => {
@@ -105,6 +123,15 @@ macro_rules! create_counter {
     };
 }
 
+/// The Vulkan implementation of the [`GraphicsBackend`] trait.
+///
+/// `VulkanBackend` owns the Vulkan instance, physical device, logical device,
+/// surface, swapchain, command pool, present queue, descriptor pool, and
+/// memory allocator, together with the GPU resources (images, image views,
+/// samplers, framebuffers, fences, semaphores, command buffers, buffers,
+/// shaders, pipelines, render passes, descriptor sets, and descriptor set
+/// layouts) created through the backend interface. All resources are keyed by
+/// their numeric IDs and are released when the backend is dropped.
 #[allow(unused)]
 pub struct VulkanBackend {
     instance: VulkanInstance,
@@ -133,6 +160,14 @@ pub struct VulkanBackend {
 }
 
 impl Drop for VulkanBackend {
+    /// Waits for the device to become idle and destroys all owned Vulkan
+    /// resources.
+    ///
+    /// # Panics
+    ///
+    /// Panics if waiting for the device to become idle (`device.wait_idle()`)
+    /// fails. Because this runs inside `drop`, a panic here while another panic
+    /// is already unwinding will abort the process.
     fn drop(&mut self) {
         self.device.wait_idle().unwrap();
 
@@ -185,6 +220,16 @@ impl Drop for VulkanBackend {
 }
 
 impl GraphicsBackend for VulkanBackend {
+    /// Initializes the Vulkan backend for the given window.
+    ///
+    /// Creates the Vulkan instance, initial and final surface, physical device,
+    /// logical device, command pool, present queue, descriptor pool, allocator,
+    /// and swapchain, and registers the swapchain images.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if creating the instance, surface, physical device,
+    /// device, command pool, descriptor pool, or swapchain fails.
     fn init(window: &Window) -> Result<Self, BackendError> {
         let instance = VulkanInstance::new(window).map_err(BackendError::new)?;
         let initial_surface =
@@ -243,10 +288,25 @@ impl GraphicsBackend for VulkanBackend {
         })
     }
 
+    /// Blocks until all GPU operations submitted to the device have completed.
+    ///
+    /// # Panics
+    ///
+    /// Panics if waiting for the device to become idle (`device.wait_idle()`)
+    /// fails.
     fn wait_idle(&self) { self.device.wait_idle().unwrap(); }
 
+    /// Returns the image format used by the window surface.
     fn get_surface_format(&self) -> ImageFormat { self.surface.format().general_image_format() }
 
+    /// Creates a Vulkan buffer initialized with `data` and the requested
+    /// usages, staging the upload through a transfer command when the data is
+    /// larger than 256 bytes.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if buffer or memory allocation fails, or if recording
+    /// or submitting the staging transfer fails.
     fn create_buffer(
         &mut self,
         data: BufferContent<'_>,
@@ -316,6 +376,13 @@ impl GraphicsBackend for VulkanBackend {
         Ok(BufferHandle::new(buffer_id))
     }
 
+    /// Replaces the contents of an existing buffer with `data`, copying through
+    /// its staging buffer when the buffer is device-local.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the buffer or its staging buffer is not found, or if
+    /// updating the memory or submitting the staging copy fails.
     fn update_buffer(
         &mut self,
         buffer: BufferHandle,
@@ -354,6 +421,12 @@ impl GraphicsBackend for VulkanBackend {
         Ok(())
     }
 
+    /// Destroys a buffer, its optional staging buffer, and releases their
+    /// memory.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the buffer or its staging buffer is not found.
     fn delete_buffer(&mut self, buffer: Buffer) -> Result<(), BackendError> {
         if let Some(staging_id) = self.staging_buffers.get(&buffer.id()) {
             let staging =
@@ -366,6 +439,11 @@ impl GraphicsBackend for VulkanBackend {
         Ok(())
     }
 
+    /// Creates a Vulkan shader module from the given SPIR-V code.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if shader module creation fails.
     fn create_shader(
         &mut self,
         code: &[u32],
@@ -378,6 +456,11 @@ impl GraphicsBackend for VulkanBackend {
         Ok(ShaderHandle::new(shader_id))
     }
 
+    /// Destroys a shader module and releases its backend resources.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the shader is not found.
     fn delete_shader(&mut self, shader: ShaderModule) -> Result<(), BackendError> {
         let shader = self
             .shaders
@@ -387,6 +470,11 @@ impl GraphicsBackend for VulkanBackend {
         Ok(())
     }
 
+    /// Creates a Vulkan render pass from the given attachment descriptions.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if render pass creation fails.
     fn create_renderpass(
         &mut self,
         attachments: &[RenderpassAttachment],
@@ -406,6 +494,11 @@ impl GraphicsBackend for VulkanBackend {
         Ok(RenderpassHandle::new(rendrepass_id))
     }
 
+    /// Destroys a render pass and releases its backend resources.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the render pass is not found.
     fn delete_renderpass(&mut self, renderpass: Renderpass) -> Result<(), BackendError> {
         let renderpass = self
             .renderpasses
@@ -415,6 +508,13 @@ impl GraphicsBackend for VulkanBackend {
         Ok(())
     }
 
+    /// Creates a Vulkan graphics pipeline from the given shaders, render pass,
+    /// binding layouts, and options.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the vertex shader, fragment shader, render pass, or
+    /// any binding layout is not found, or if pipeline creation fails.
     fn create_pipeline(
         &mut self,
         vertex_shader: ShaderHandle,
@@ -456,6 +556,11 @@ impl GraphicsBackend for VulkanBackend {
         Ok(PipelineHandle::new(pipeline_id))
     }
 
+    /// Destroys a graphics pipeline and releases its backend resources.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the pipeline is not found.
     fn delete_pipeline(&mut self, pipeline: Pipeline) -> Result<(), BackendError> {
         let pip = self
             .pipelines
@@ -465,6 +570,11 @@ impl GraphicsBackend for VulkanBackend {
         Ok(())
     }
 
+    /// Creates a Vulkan descriptor set layout from the given sub-bindings.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if descriptor set layout creation fails.
     fn create_pipeline_resource_layout(
         &mut self,
         subbindings: &[PipelineResourceBindingLayout],
@@ -491,6 +601,11 @@ impl GraphicsBackend for VulkanBackend {
         Ok(PipelineResourceLayoutHandle::new(dsl_id))
     }
 
+    /// Destroys a pipeline resource layout and releases its backend resources.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the layout is not found.
     fn delete_pipeline_resource_layout(
         &mut self,
         layout: PipelineResourceLayout,
@@ -503,6 +618,12 @@ impl GraphicsBackend for VulkanBackend {
         Ok(())
     }
 
+    /// Creates a pipeline resource (descriptor set) for the given layout.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the pipeline resource layout is not found or if
+    /// descriptor set allocation fails.
     fn create_pipeline_resource(
         &mut self,
         pipeline_layout: PipelineResourceLayoutHandle,
@@ -518,6 +639,12 @@ impl GraphicsBackend for VulkanBackend {
         Ok(PipelineResourceHandle::new(ds_id))
     }
 
+    /// Destroys a pipeline resource and frees its descriptor set.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the resource is not found or if freeing its
+    /// descriptor set fails.
     fn delete_pipeline_resource(&mut self, resrouce: PipelineResource) -> Result<(), BackendError> {
         let ds = self
             .descriptor_sets
@@ -527,6 +654,12 @@ impl GraphicsBackend for VulkanBackend {
         Ok(())
     }
 
+    /// Binds a buffer to a pipeline resource at the given binding index.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the pipeline resource, its layout, or the buffer is
+    /// not found, or if binding the buffer fails.
     fn bind_buffer(
         &mut self,
         pipeline_binding: PipelineResourceHandle,
@@ -545,6 +678,13 @@ impl GraphicsBackend for VulkanBackend {
         ds.bind_buffer(buf, &self.device, dsl, index).map_err(BackendError::new)
     }
 
+    /// Binds a combined sampler and image view to a pipeline resource at the
+    /// given binding index.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the pipeline resource, its layout, the sampler, or
+    /// the image view is not found, or if binding the sampler fails.
     fn bind_sampler(
         &mut self,
         pipeline_binding: PipelineResourceHandle,
@@ -569,6 +709,11 @@ impl GraphicsBackend for VulkanBackend {
         ds.bind_image_view(imv, sam, &self.device, dsl, index).map_err(BackendError::new)
     }
 
+    /// Creates an empty Vulkan command buffer wrapped in a [`CommandList`].
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if command buffer creation fails.
     fn create_command_list(&mut self) -> Result<CommandList, BackendError> {
         let comman_buffer = VulkanCommandBuffer::new(&self.device, &self.command_pool)
             .map_err(BackendError::new)?;
@@ -577,6 +722,21 @@ impl GraphicsBackend for VulkanBackend {
         Ok(CommandList::new(command_buffer_id))
     }
 
+    /// Records the commands in `command_list` into its command buffer and
+    /// submits it to the present queue, waiting on `wait_semaphores` and
+    /// signaling `signal_semaphores` and `signal_fence`.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the command list, any wait or signal semaphore, or
+    /// the signal fence is not found, or if command recording or submission
+    /// fails.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the command list references a render pass, framebuffer,
+    /// pipeline, descriptor set, vertex or index buffer, or copy source/dest
+    /// buffer or image whose handle is stale or not present in the backend.
     fn submit_commands(
         &mut self,
         command_list: &CommandList,
@@ -673,6 +833,12 @@ impl GraphicsBackend for VulkanBackend {
             .map_err(BackendError::new)
     }
 
+    /// Recreates the swapchain for the resized window and registers its new
+    /// swapchain images.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the new swapchain cannot be created.
     fn handle_resize(&mut self, window: &Window) -> Result<(), BackendError> {
         let (swapchain, swapchain_images) = VulkanSwapchain::new(
             &self.instance,
@@ -691,10 +857,19 @@ impl GraphicsBackend for VulkanBackend {
         Ok(())
     }
 
+    /// Returns handles to the swapchain images to be presented for the current
+    /// frame.
     fn present_images(&mut self) -> Vec<ImageHandle> {
         self.swapchain.swapchain_image_ids().iter().map(|x| ImageHandle::new(*x)).collect()
     }
 
+    /// Begins a frame by acquiring the next swapchain image, signaling
+    /// `signal_semaphore` when it is available.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the semaphore is not found or if acquiring the next
+    /// swapchain image fails.
     fn start_frame(&mut self, signal_semaphore: GpuSemaphore) -> Result<u32, BackendError> {
         let ss = self
             .semaphores
@@ -707,6 +882,13 @@ impl GraphicsBackend for VulkanBackend {
             .map(|val| val.0)
     }
 
+    /// Ends a frame by waiting on `wait_semaphores` and presenting the image at
+    /// `present_image_index`.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if any wait semaphore is not found or if presenting the
+    /// image fails.
     fn end_frame(
         &mut self,
         wait_semaphores: &[GpuSemaphore],
@@ -721,6 +903,12 @@ impl GraphicsBackend for VulkanBackend {
             .map_err(BackendError::new)
     }
 
+    /// Creates a Vulkan image with the given size, format, aspect, and usages.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the image size is invalid or if image or memory
+    /// allocation fails.
     fn create_image(
         &mut self,
         size: Vec2u,
@@ -746,6 +934,13 @@ impl GraphicsBackend for VulkanBackend {
         Ok(ImageHandle::new(image_id))
     }
 
+    /// Copies pixel data from `buffer` into `image` at the given size and
+    /// offset using a temporary command buffer and fence.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the buffer or image is not found, or if recording,
+    /// submitting, or waiting on the copy fails.
     fn load_image_from_buffer(
         &mut self,
         buffer: BufferHandle,
@@ -782,6 +977,11 @@ impl GraphicsBackend for VulkanBackend {
         Ok(())
     }
 
+    /// Destroys an image and releases its backend resources.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the image is not found.
     fn delete_image(&mut self, image: Image) -> Result<(), BackendError> {
         let result =
             self.images.remove(&image.id()).ok_or(VulkanBackendError::NotFound("image"))?;
@@ -789,6 +989,12 @@ impl GraphicsBackend for VulkanBackend {
         Ok(())
     }
 
+    /// Creates an image view for the given image.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the image is not found or if image view creation
+    /// fails.
     fn create_image_view(&mut self, image: ImageHandle) -> Result<ImageViewHandle, BackendError> {
         let im = self.images.get(&image.id()).ok_or(VulkanBackendError::NotFound("image"))?;
         let iv =
@@ -798,6 +1004,11 @@ impl GraphicsBackend for VulkanBackend {
         Ok(ImageViewHandle::new(iv_id))
     }
 
+    /// Destroys an image view and releases its backend resources.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the image view is not found.
     fn delete_image_view(&mut self, image_view: ImageView) -> Result<(), BackendError> {
         let image_view = self
             .image_views
@@ -807,6 +1018,11 @@ impl GraphicsBackend for VulkanBackend {
         Ok(())
     }
 
+    /// Creates a Vulkan texture sampler.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if sampler creation fails.
     fn create_image_sampler(&mut self) -> Result<SamplerHandle, BackendError> {
         let sampler = VulkanSampler::new(&self.device).map_err(BackendError::new)?;
         let sampler_id = sampler.id();
@@ -814,6 +1030,11 @@ impl GraphicsBackend for VulkanBackend {
         Ok(SamplerHandle::new(sampler_id))
     }
 
+    /// Destroys a sampler and releases its backend resources.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the sampler is not found.
     fn delete_image_sampler(&mut self, sampler: Sampler) -> Result<(), BackendError> {
         let sampler =
             self.samplers.remove(&sampler.id()).ok_or(VulkanBackendError::NotFound("sampler"))?;
@@ -821,6 +1042,14 @@ impl GraphicsBackend for VulkanBackend {
         Ok(())
     }
 
+    /// Creates a framebuffer of the given size from attachment image views and
+    /// a render pass.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if any attachment image view or its underlying image is
+    /// not found, if the render pass is not found, or if framebuffer creation
+    /// fails.
     fn create_framebuffer(
         &mut self,
         size: Vec2u,
@@ -852,6 +1081,11 @@ impl GraphicsBackend for VulkanBackend {
         Ok(FramebufferHandle::new(framebuffer_id))
     }
 
+    /// Destroys a framebuffer and releases its backend resources.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the framebuffer is not found.
     fn delete_framebuffer(&mut self, framebuffer: Framebuffer) -> Result<(), BackendError> {
         let framebuffer = self
             .framebuffers
@@ -861,6 +1095,11 @@ impl GraphicsBackend for VulkanBackend {
         Ok(())
     }
 
+    /// Creates a Vulkan fence, initially signaled if `signaled` is true.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if fence creation fails.
     fn create_gpu_to_cpu_fence(&mut self, signaled: bool) -> Result<GpuCpuFence, BackendError> {
         let fence = VulkanFence::new(&self.device, signaled).map_err(BackendError::new)?;
         let fence_id = fence.id();
@@ -868,22 +1107,42 @@ impl GraphicsBackend for VulkanBackend {
         Ok(GpuCpuFence::new(fence_id))
     }
 
+    /// Blocks the CPU until the given fence is signaled.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the fence is not found or if waiting on it fails.
     fn wait_gpu_to_cpu_fence(&mut self, fence: GpuCpuFence) -> Result<(), BackendError> {
         let fence = self.fences.get(&fence.id()).ok_or(VulkanBackendError::NotFound("fence"))?;
         fence.wait(&self.device).map_err(BackendError::new)
     }
 
+    /// Resets the given fence to the unsignaled state.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the fence is not found or if resetting it fails.
     fn reset_gpu_to_cpu_fence(&mut self, fence: GpuCpuFence) -> Result<(), BackendError> {
         let fence = self.fences.get(&fence.id()).ok_or(VulkanBackendError::NotFound("fence"))?;
         fence.reset(&self.device).map_err(BackendError::new)
     }
 
+    /// Destroys a fence and releases its backend resources.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the fence is not found.
     fn delete_gpu_to_cpu_fence(&mut self, fence: GpuCpuFence) -> Result<(), BackendError> {
         let fence = self.fences.remove(&fence.id()).ok_or(VulkanBackendError::NotFound("fence"))?;
         fence.destroy(&self.device);
         Ok(())
     }
 
+    /// Creates a Vulkan semaphore for ordering GPU work.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if semaphore creation fails.
     fn create_gpu_to_gpu_fence(&mut self) -> Result<GpuSemaphore, BackendError> {
         let semaphore = VulkanSemaphore::new(&self.device).map_err(BackendError::new)?;
         let semaphore_id = semaphore.id();
@@ -891,6 +1150,11 @@ impl GraphicsBackend for VulkanBackend {
         Ok(GpuSemaphore::new(semaphore_id))
     }
 
+    /// Destroys a semaphore and releases its backend resources.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the semaphore is not found.
     fn delete_gpu_to_gpu_fence(&mut self, semaphore: GpuSemaphore) -> Result<(), BackendError> {
         let semaphore = self
             .semaphores

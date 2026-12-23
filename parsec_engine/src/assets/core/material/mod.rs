@@ -1,3 +1,9 @@
+//! Material type, source file handler and asset definitions.
+//!
+//! A material references vertex and fragment shaders together with a list of
+//! [`MaterialAttachment`]s that describe the pipeline resource bindings
+//! exposed to those shaders.
+
 pub mod ron;
 
 use crate::{
@@ -23,27 +29,42 @@ use crate::{
     utils::{IdType, identifiable::IdStore},
 };
 
+/// Deserialized input definition of a material asset before cooking.
 #[derive(Debug, serde::Deserialize)]
 pub struct MaterialInput {
+    /// Asset name of the vertex shader used by the material.
     vertex_shader_asset: String,
+    /// Asset name of the fragment shader used by the material.
     fragment_shader_asset: String,
+    /// Resource attachments bound to the material pipeline.
     attachments: Vec<MaterialAttachment>,
 }
 
+/// Cooked representation of a material asset, ready to be loaded.
 #[derive(Debug, serde::Serialize, serde::Deserialize)]
 pub struct MaterialCooked {
+    /// Asset name of the vertex shader used by the material.
     vertex_shader_asset: String,
+    /// Asset name of the fragment shader used by the material.
     fragment_shader_asset: String,
+    /// Resource attachments bound to the material pipeline.
     attachments: Vec<MaterialAttachment>,
 }
 
+/// Pipeline resource binding attached to a material.
 #[derive(Debug, serde::Serialize, serde::Deserialize)]
 pub enum MaterialAttachment {
+    /// Per-model uniform data.
     ModelData,
+    /// Per-view uniform data.
     ViewData,
+    /// Projection uniform data.
     ProjectionData,
+    /// Scene lights storage buffer.
     LightsData,
+    /// Texture sampler identified by its asset name.
     Texture(String),
+    /// Shadow map texture sampler.
     ShadowMap,
 }
 
@@ -128,31 +149,44 @@ impl MaterialAttachment {
     }
 }
 
+/// A loaded material asset containing shader handles and store identifiers.
 #[derive(Debug)]
 pub struct Material {
+    /// Handle to the material's vertex shader asset.
     pub vertex_shader: AssetHandle<Shader>,
+    /// Handle to the material's fragment shader asset.
     pub fragment_shader: AssetHandle<Shader>,
+    /// Identifier of the material base in the `IdStore<MaterialBase>` resource.
     pub material_base_id: IdType,
+    /// Identifier of the material data in the `IdStore<MaterialData>` resource.
     pub material_id: IdType,
 }
 
+/// Error returned when cooking a material asset fails.
 #[derive(Debug, thiserror::Error)]
 #[non_exhaustive]
 pub enum MaterialCookError {}
 
+/// Error returned when loading a material asset fails.
 #[derive(Debug, thiserror::Error)]
 #[non_exhaustive]
 pub enum MaterialLoadError {
+    /// A referenced texture asset could not be loaded.
     #[error("texture asset not found: {0}")]
     TextureNotFound(AssetError),
+    /// A referenced shader asset could not be loaded.
     #[error("shader asset not found: {0}")]
     ShaderNotFound(AssetError),
+    /// A required engine resource was not present.
     #[error("resource not found: {0}")]
     ResourceNotFound(&'static str),
+    /// A renderer operation failed.
     #[error(transparent)]
     RendererError(#[from] RendererError),
+    /// A graphics pipeline operation failed.
     #[error(transparent)]
     PipelineError(#[from] PipelineError),
+    /// A value was unexpectedly absent.
     #[error(transparent)]
     NoneErr(#[from] NoneErr),
 }

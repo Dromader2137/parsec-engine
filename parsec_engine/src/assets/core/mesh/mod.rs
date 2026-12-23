@@ -1,3 +1,8 @@
+//! Mesh type, source file handler and asset definitions.
+//!
+//! Defines the raw input mesh, its serialized cooked form, the runtime GPU-backed
+//! mesh asset, and the error types produced while cooking and loading meshes.
+
 use crate::{
     assets::{Asset, library::AssetLibrary},
     create_counter,
@@ -11,25 +16,37 @@ use crate::{
     },
 };
 
+/// Wavefront OBJ mesh loading support.
 pub mod obj;
 
+/// Raw mesh data supplied as an asset's cook input.
 #[derive(Debug, Default)]
 pub struct InputMesh {
+    /// Vertex positions.
     pub positions: Vec<Vec3f>,
+    /// Vertex normals.
     pub normals: Vec<Vec3f>,
+    /// Vertex texture coordinates.
     pub uvs: Vec<Vec2f>,
+    /// Triangle indices into the vertex attribute arrays.
     pub indices: Vec<u32>,
 }
 
+/// Serialized intermediate representation of a cooked mesh.
 #[derive(Debug, Default, serde::Serialize, serde::Deserialize)]
 pub struct CookedMesh {
+    /// Vertex positions.
     positions: Vec<Vec3f>,
+    /// Vertex normals.
     normals: Vec<Vec3f>,
+    /// Vertex texture coordinates.
     uvs: Vec<Vec2f>,
+    /// Triangle indices into the vertex attribute arrays.
     indices: Vec<u32>,
 }
 
 impl CookedMesh {
+    /// Creates a cooked mesh from its vertex attribute arrays and indices.
     pub fn new(
         positions: Vec<Vec3f>,
         normals: Vec<Vec3f>,
@@ -39,21 +56,28 @@ impl CookedMesh {
         Self { positions, normals, uvs, indices }
     }
 
+    /// Converts raw input mesh data into a cooked mesh.
     pub fn from_input(input_mesh: InputMesh) -> Self {
         Self::new(input_mesh.positions, input_mesh.normals, input_mesh.uvs, input_mesh.indices)
     }
 }
 
+/// Runtime mesh asset backed by a GPU mesh data store entry.
 #[derive(Debug)]
 pub struct Mesh {
+    /// Unique identifier for this mesh asset.
     mesh_id: IdType,
+    /// Interleaved vertices uploaded to the graphics backend.
     pub vertices: Vec<DefaultVertex>,
+    /// Triangle indices into [`Self::vertices`].
     pub indices: Vec<u32>,
+    /// Identifier of the uploaded mesh data in the graphics backend store, if loaded.
     pub data_id: Option<u32>,
 }
 
 create_counter! {ID_COUNTER}
 impl Mesh {
+    /// Creates a new mesh with a fresh identifier and no uploaded GPU data.
     pub fn new(vertices: Vec<DefaultVertex>, indices: Vec<u32>) -> Mesh {
         Mesh { mesh_id: ID_COUNTER.next(), vertices, indices, data_id: None }
     }
@@ -75,15 +99,19 @@ impl Identifiable for Mesh {
     fn id(&self) -> IdType { self.mesh_id }
 }
 
+/// Errors that can occur while cooking an input mesh.
 #[derive(Debug, thiserror::Error)]
 #[non_exhaustive]
 pub enum MeshCookError {}
 
+/// Errors that can occur while loading a cooked mesh into graphics resources.
 #[derive(Debug, thiserror::Error)]
 #[non_exhaustive]
 pub enum MeshLoadError {
+    /// The active graphics backend was not present in resources.
     #[error("graphics backend not found in resources")]
     GraphicsBackendNotFound,
+    /// Creating or uploading the graphics buffer failed.
     #[error(transparent)]
     Buffer(#[from] BufferError),
 }
@@ -96,10 +124,23 @@ impl Asset for Mesh {
 
     const ASSET_TYPE: &'static str = "mesh";
 
+    /// Cooks raw input mesh data into its serializable intermediate form.
+    ///
+    /// # Errors
+    ///
+    /// Currently infallible; returns a [`MeshCookError`] only if future cooking
+    /// validation fails.
     fn cook(input_data: Self::Input) -> Result<Self::Cooked, Self::CookError> {
         Ok(CookedMesh::from_input(input_data))
     }
 
+    /// Loads a cooked mesh into graphics backend buffers and registers its data.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`MeshLoadError::GraphicsBackendNotFound`] if no
+    /// [`ActiveGraphicsBackend`] is available in `resources`, or
+    /// [`MeshLoadError::Buffer`] if creating or uploading mesh buffers fails.
     fn load(
         cooked: Self::Cooked,
         _assets: &mut AssetLibrary,

@@ -23,12 +23,32 @@ pub trait Fetch: Sized {
         Self: 'a;
     /// Type that stores borrowing info
     type State: Clone;
+    /// Returns the [`ArchetypeId`] of the archetype that this fetch can query.
+    ///
+    /// # Errors
+    ///
+    /// Returns an [`ArchetypeError`] if the [`ArchetypeId`] cannot be constructed,
+    /// for example when the fetched component types contain duplicates.
     fn archetype_id() -> Result<ArchetypeId, ArchetypeError>;
     /// Creates the state used to later get specific entities.
+    ///
+    /// # Errors
+    ///
+    /// Returns an [`ArchetypeError`] if the archetype does not contain the required
+    /// component type or if the corresponding column cannot be borrowed as requested.
     fn prepare(archetype: &Archetype) -> Result<Self::State, ArchetypeError>;
     /// Releases the lock on borrowed types.
+    ///
+    /// # Errors
+    ///
+    /// Returns an [`ArchetypeError`] if releasing the borrow fails.
     fn release(state: Self::State) -> Result<(), ArchetypeError>;
     /// Gets n-th element from the state.
+    ///
+    /// # Panics
+    ///
+    /// Panics if `row` is greater than or equal to the number of entities in the state,
+    /// or if the state's length does not match the underlying data.
     fn get<'a>(state: Self::State, row: usize) -> Self::Item<'a>;
     /// Gets the amount of entities stored in the state.
     fn len(state: &Self::State) -> usize;

@@ -16,21 +16,29 @@ use crate::ecs::{
     world::{component::Component, spawn::Spawn},
 };
 
+/// Errors that can occur when operating on an [`Archetype`] or its columns.
 #[derive(Error, Debug, Clone, Copy, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum ArchetypeError {
+    /// The archetype column is currently borrowed and cannot be written to.
     #[error("Archetype column is not writable")]
     ArchetypeColumnNotWritable,
+    /// The archetype column is currently mutably borrowed and cannot be read from.
     #[error("Archetype column is not readable")]
     ArchetypeColumnNotReadable,
+    /// The requested component type is not stored in the archetype.
     #[error("Type not found")]
     TypeNotFound,
+    /// The requested entity is not stored in the archetype.
     #[error("Entity not found")]
     EntityNotFound,
+    /// A bundle contains multiple components of the same type.
     #[error("Bundle can not contain multiple values of the same type")]
     BundleCannotContainManyValuesOfTheSameType,
+    /// Merging two archetype ids would produce duplicate component types.
     #[error("Bundle can not contain multiple values of the same type")]
     BundleCannotContainManyValuesOfTheSameTypeMerge,
+    /// An archetype id does not contain a component type required for the operation.
     #[error("Archetype doesn't contain this type")]
     ArchetypeIdDoesntContainThisType,
 }
@@ -140,8 +148,11 @@ impl ArchetypeId {
 /// - [None][`ArchetypeColumnAccess::None`] when the column is borrowed mutably.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum ArchetypeColumnAccess {
+    /// The column is not borrowed and supports both reads and writes.
     ReadWrite,
+    /// The column is immutably borrowed and can only be read.
     Read,
+    /// The column is mutably borrowed and cannot be accessed.
     None,
 }
 
@@ -367,7 +378,9 @@ impl ArchetypeColumn {
 #[derive(Debug)]
 pub struct Archetype {
     columns: HashMap<TypeId, ArchetypeColumn>,
+    /// Number of component bundles currently stored in the archetype.
     pub bundle_count: usize,
+    /// Entities stored in the archetype.
     pub entities: Vec<Entity>,
 }
 
@@ -376,6 +389,7 @@ type RawData<T> = (*const [T], Arc<RwLock<BorrowingStats>>, usize);
 type RawMutData<T> = (*mut [T], Arc<RwLock<BorrowingStats>>, usize);
 
 impl Archetype {
+    /// Creates a new empty [`Archetype`] with no columns or entities.
     pub fn new() -> Archetype {
         Archetype { columns: HashMap::new(), bundle_count: 0, entities: Vec::new() }
     }

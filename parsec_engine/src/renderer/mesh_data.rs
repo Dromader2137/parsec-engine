@@ -1,3 +1,8 @@
+//! GPU mesh buffer storage and draw-command recording helpers.
+//!
+//! Provides [`MeshBuffer`] for owning vertex and index buffers on the graphics
+//! backend and [`MeshData`] for associating a mesh buffer with an identifier.
+
 use std::marker::PhantomData;
 
 use crate::{
@@ -11,6 +16,7 @@ use crate::{
     utils::{IdType, identifiable::Identifiable},
 };
 
+/// A GPU-resident vertex and index buffer pair for meshes with vertex type `V`.
 pub struct MeshBuffer<V: Vertex> {
     vertex_buffer: Buffer,
     index_buffer: Buffer,
@@ -19,6 +25,12 @@ pub struct MeshBuffer<V: Vertex> {
 }
 
 impl<V: Vertex> MeshBuffer<V> {
+    /// Creates vertex and index buffers on `backend` from the given mesh data.
+    ///
+    /// # Errors
+    ///
+    /// Returns a [`BufferError::Backend`] error if the graphics backend fails
+    /// to create either the vertex buffer or the index buffer.
     pub fn new(
         backend: &mut ActiveGraphicsBackend,
         vertices: &[V],
@@ -41,12 +53,15 @@ impl<V: Vertex> MeshBuffer<V> {
         })
     }
 
+    /// Records commands to bind this mesh's buffers and draw it once.
     pub fn record_draw_commands(&self, command_list: &mut CommandList) {
         command_list.cmd(Command::BindVertexBuffer(self.vertex_buffer.handle()));
         command_list.cmd(Command::BindIndexBuffer(self.index_buffer.handle()));
         command_list.cmd(Command::DrawIndexed(self.len, 1, 0, 0, 0));
     }
 
+    /// Records commands to bind this mesh's buffers and draw it
+    /// `instance_count` times.
     pub fn record_draw_commands_instanced(
         &self,
         command_list: &mut CommandList,
@@ -58,13 +73,21 @@ impl<V: Vertex> MeshBuffer<V> {
     }
 }
 
+/// Identifiable mesh data backed by a GPU [`MeshBuffer`].
 pub struct MeshData<V: Vertex> {
     mesh_data_id: IdType,
+    /// The GPU buffers and geometry counts used for drawing this mesh.
     pub buffer: MeshBuffer<V>,
 }
 
 create_counter! {ID_COUNTER}
 impl<V: Vertex> MeshData<V> {
+    /// Creates new mesh data with a freshly assigned identifier and GPU buffers.
+    ///
+    /// # Errors
+    ///
+    /// Returns a [`BufferError::Backend`] error if the underlying
+    /// [`MeshBuffer::new`] call fails to create either buffer on `backend`.
     pub fn new(
         backend: &mut ActiveGraphicsBackend,
         vertices: &[V],
@@ -74,10 +97,13 @@ impl<V: Vertex> MeshData<V> {
         Ok(MeshData { mesh_data_id: ID_COUNTER.next(), buffer })
     }
 
+    /// Records commands to bind this mesh's buffers and draw it once.
     pub fn record_commands(&self, command_list: &mut CommandList) {
         self.buffer.record_draw_commands(command_list);
     }
 
+    /// Records commands to bind this mesh's buffers and draw it
+    /// `instance_count` times.
     pub fn record_commands_instanced(&self, command_list: &mut CommandList, instance_count: u32) {
         self.buffer.record_draw_commands_instanced(command_list, instance_count);
     }
