@@ -61,7 +61,6 @@ impl Resources {
     /// replaced.
     pub fn add<R: ResourceMarker>(&mut self, resource: R) { self.add_boxed(Box::new(resource)); }
 
-    /// Adds a box containing `resource` to global storage.
     fn add_boxed(&mut self, resource: Box<dyn ResourceMarker>) {
         let type_id = (*resource).resource_id();
         self.resources.insert(type_id, ResourceData::new_any(resource));

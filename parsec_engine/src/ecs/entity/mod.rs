@@ -1,4 +1,4 @@
-//! Module responsible for entity identification.
+//! ECS world entity identification.
 
 /// Holds a unique id for an entity.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

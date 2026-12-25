@@ -1,4 +1,4 @@
-//! Modele responsible managing the lifecycle of an application.
+//! Application lifecycle management.
 
 use crate::{
     assets::library::AssetLibrary,
@@ -32,9 +32,9 @@ pub enum AppError {
 /// Root application container that owns the ECS world, resources, systems, and asset library.
 #[allow(unused)]
 pub struct App {
-    /// Registered systems grouped by the [`SystemTrigger`] that runs them.
+    /// Registered systems grouped by [`SystemTrigger`].
     pub systems: Systems,
-    /// Library of assets used by the application and its systems.
+    /// Library of assets used by the application.
     pub assets: AssetLibrary,
     world: World,
     resources: Resources,
@@ -75,9 +75,7 @@ impl App {
         Ok(())
     }
 
-    /// Runs all systems registered for `system_trigger`; any [`SystemError`] raised by a system
-    /// is printed to standard output and otherwise ignored.
-    pub fn execute_system(&mut self, system_trigger: SystemTrigger) {
+    pub(crate) fn execute_system(&mut self, system_trigger: SystemTrigger) {
         if let Err(err) = self.systems.fire_trigger(
             system_trigger,
             &mut self.world,

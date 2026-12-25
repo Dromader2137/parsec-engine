@@ -1,6 +1,6 @@
 //! Shader module types and utilities for loading SPIR-V shader code.
 //!
-//! This module defines handles and descriptors for GPU shader modules, a builder
+//! This module defines handles for GPU shader modules, a builder
 //! for creating shader modules on a graphics backend, error types, and helpers
 //! for reading and converting shader bytecode.
 
@@ -19,6 +19,8 @@ pub struct ShaderHandle {
 
 impl ShaderHandle {
     /// Creates a new shader handle from the given backend-assigned identifier.
+    ///
+    /// Should only be used by graphics backends.
     pub fn new(id: u32) -> Self { Self { id } }
 
     /// Returns the backend-assigned identifier of this handle.
@@ -74,7 +76,7 @@ impl<'a> ShaderModuleBuilder<'a> {
         self
     }
 
-    /// Sets the shader stage type for the module.
+    /// Sets the shader type for the module.
     pub fn shader_type(mut self, shader_type: ShaderType) -> Self {
         self.shader_type = shader_type;
         self
@@ -111,9 +113,9 @@ pub enum ShaderError {
 /// The pipeline stage a shader module is intended to run in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum ShaderType {
-    /// A vertex shader.
+    /// The vertex shader stage.
     Vertex,
-    /// A fragment (pixel) shader.
+    /// The fragment shader stage.
     Fragment,
 }
 
@@ -175,7 +177,7 @@ pub fn read_shader_code(path: &str) -> Result<Vec<u32>, ShaderError> {
 ///
 /// # Errors
 ///
-/// This function currently never returns an error; it always returns `Ok`.
+/// This function currently never returns an error.
 pub fn reinterpret_shader_code(bytes: &[u8]) -> Result<Vec<u32>, ShaderError> {
     let size = bytes.len();
     let words = size / 4;

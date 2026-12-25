@@ -1,4 +1,4 @@
-//! Module responsible for the ECS subsystem.
+//! The ECS subsystem.
 
 pub mod entity;
 pub mod resources;
