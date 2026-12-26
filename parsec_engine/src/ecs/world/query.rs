@@ -7,7 +7,7 @@ use crate::ecs::{
     world::{World, archetype::ArchetypeError, fetch::Fetch},
 };
 
-/// Marks a type to be borrowed mutably inside a [`Query`].
+/// Marks a type to be borrowed mutably inside of a [`Query`].
 pub struct Mut<T> {
     _marker: PhantomData<T>,
 }
@@ -58,7 +58,7 @@ impl<T: Fetch> Drop for Query<T> {
     }
 }
 
-/// Iterator created from [`Query`]
+/// Iterator created from [`Query`].
 pub struct QueryIter<'a, T: Fetch + 'static> {
     outside_len: usize,
     inside_len: usize,

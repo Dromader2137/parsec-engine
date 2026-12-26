@@ -2,7 +2,6 @@
 
 /// Marks a type as a component. Used for simple data types.
 pub trait Component: Copy + Clone + Send + Sync + Sized + 'static {}
-/// Derive macro that implements the [`Component`] trait for a type.
 pub use parsec_engine_macros::Component;
 
 macro_rules! impl_component_for_primitives {
