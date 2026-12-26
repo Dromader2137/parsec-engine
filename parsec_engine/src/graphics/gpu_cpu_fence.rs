@@ -2,7 +2,7 @@
 
 use crate::graphics::backend::BackendError;
 
-/// A handle identifying a GPU-to-CPU synchronization fence.
+/// An opaque handle identifying a GPU-to-CPU synchronization fence.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct GpuCpuFence {
     id: u32,

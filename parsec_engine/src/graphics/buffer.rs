@@ -2,7 +2,7 @@
 
 use crate::graphics::{ActiveGraphicsBackend, backend::BackendError};
 
-/// An opaque handle identifying a GPU buffer in the active graphics backend.
+/// An opaque handle identifying a GPU buffer.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct BufferHandle {
     id: u32,
