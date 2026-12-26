@@ -21,8 +21,8 @@ impl PresentImage {
     ///
     /// # Errors
     ///
-    /// Returns [`ImageError::Backend`] if the backend fails to create the image
-    /// view for `image_handle`.
+    /// - [`ImageError::Backend`] if the backend fails to create the image view
+    ///   for `image_handle`.
     pub fn new(
         backend: &mut ActiveGraphicsBackend,
         image_handle: ImageHandle,
@@ -40,8 +40,10 @@ impl PresentImage {
     ///
     /// # Errors
     ///
-    /// Returns [`ImageError::Backend`] if the backend fails to create the new
-    /// image view or fails to destroy the previous image view.
+    /// - [`ImageError::Backend`] if the backend fails to create the new image
+    ///   view.
+    /// - [`ImageError::Backend`] if the backend fails to destroy the previous
+    ///   image view.
     pub fn recreate(
         &mut self,
         backend: &mut ActiveGraphicsBackend,

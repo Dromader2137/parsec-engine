@@ -16,13 +16,13 @@ use crate::{
     },
 };
 
-pub mod add_component;
+mod add_component;
 mod archetype;
 pub mod component;
-pub mod fetch;
+mod fetch;
 pub mod query;
-pub mod remove_component;
-pub mod spawn;
+mod remove_component;
+mod spawn;
 
 /// Errors that can occur when operating on a [`World`].
 #[derive(thiserror::Error, Debug, Clone, Copy, PartialEq, Eq)]
@@ -59,14 +59,21 @@ impl Default for World {
 create_counter! {ENTITY_ID_COUNTER}
 impl World {
     /// Creates a new empty [`World`].
-    pub fn new() -> Self { Self { archetypes: HashMap::new() } }
+    pub(crate) fn new() -> Self { Self { archetypes: HashMap::new() } }
 
     /// Creates a query for all entities matching `T`.
     ///
     /// # Errors
     ///
-    /// - If `T` can't produce a valid [`ArchetypeId`].
-    /// - If `T` can't be prepared for a matching [archetype][Archetype], for example because a column is already borrowed in an incompatible way or a required component type is missing.
+    /// - [`WorldError::Query`] wrapping an [`ArchetypeError`] if [`Fetch::archetype_id`] fails,
+    ///   such as [`ArchetypeError::BundleCannotContainManyValuesOfTheSameTypeMerge`] when `T`
+    ///   contains duplicate component types.
+    /// - [`WorldError::Query`] wrapping [`ArchetypeError::TypeNotFound`] if [`Fetch::prepare`]
+    ///   cannot find a required component column in a matching [`Archetype`].
+    /// - [`WorldError::Query`] wrapping [`ArchetypeError::ArchetypeColumnNotReadable`] if a
+    ///   shared column is already mutably borrowed.
+    /// - [`WorldError::Query`] wrapping [`ArchetypeError::ArchetypeColumnNotWritable`] if a
+    ///   mutable fetch requests a column that is already borrowed.
     pub fn query<T: Fetch>(&self) -> Result<Query<T>, WorldError> {
         Query::<T>::from_world(self).map_err(WorldError::Query)
     }
@@ -85,8 +92,13 @@ impl World {
     ///
     /// # Errors
     ///
-    /// - If `T` can't produce a valid [`ArchetypeId`].
-    /// - If the [archetype][Archetype] is already borrowed in some way.
+    /// - [`WorldError::Spawn`] wrapping an [`ArchetypeError`] if [`Spawn::archetype_id`] fails,
+    ///   such as [`ArchetypeError::BundleCannotContainManyValuesOfTheSameTypeMerge`] when `T`
+    ///   contains duplicate component types.
+    /// - [`WorldError::Spawn`] wrapping [`ArchetypeError::ArchetypeColumnNotWritable`] if a
+    ///   column of the archetype is already borrowed.
+    /// - [`WorldError::Spawn`] wrapping [`ArchetypeError::TypeNotFound`] if [`Spawn::spawn`]
+    ///   tries to add a component whose column is missing from the archetype.
     pub fn spawn<T: Spawn>(&mut self, bundle: T) -> Result<Entity, WorldError> {
         let archetype_id = bundle.archetype_id().map_err(WorldError::Spawn)?;
         let entity_id = ENTITY_ID_COUNTER.next();
@@ -101,8 +113,10 @@ impl World {
     ///
     /// # Errors
     ///
-    /// - If `entity` doesn't exist.
-    /// - If the [archetype][Archetype] containing `entity` is already borrowed in some way.
+    /// - [`WorldError::Delete`] wrapping [`ArchetypeError::ArchetypeColumnNotWritable`] if a
+    ///   column of the [`Archetype`] containing `entity` is already borrowed.
+    /// - [`WorldError::Delete`] wrapping [`ArchetypeError::EntityNotFound`] if no [`Archetype`]
+    ///   stores `entity`.
     pub fn delete(&mut self, entity: Entity) -> Result<(), WorldError> {
         for archetype in self.archetypes.values_mut() {
             if archetype.entities.contains(&entity) && !archetype.are_all_columns_mutable() {
@@ -124,9 +138,20 @@ impl World {
     ///
     /// # Errors
     ///
-    /// - If `T` can't produce a valid [`ArchetypeId`].
-    /// - If `T` merged with the type of `entity` can't produce a valid [`ArchetypeId`].
-    /// - If either the original [archetype][Archetype] containing `entity` or the destination [archetype][Archetype] is already borrowed in some way.
+    /// - [`WorldError::AddComponent`] wrapping [`ArchetypeError::EntityNotFound`] if no
+    ///   [`Archetype`] stores `entity`.
+    /// - [`WorldError::AddComponent`] wrapping an [`ArchetypeError`] if
+    ///   [`AddComponent::archetype_id`] fails, such as
+    ///   [`ArchetypeError::BundleCannotContainManyValuesOfTheSameTypeMerge`] when `T` contains
+    ///   duplicate component types.
+    /// - [`WorldError::AddComponent`] wrapping
+    ///   [`ArchetypeError::BundleCannotContainManyValuesOfTheSameTypeMerge`] if merging `T`'s
+    ///   [`ArchetypeId`] with the entity's [`ArchetypeId`] fails because the bundle adds a
+    ///   component the entity already has.
+    /// - [`WorldError::AddComponent`] wrapping [`ArchetypeError::ArchetypeColumnNotWritable`]
+    ///   if a column of the source or destination [`Archetype`] is already borrowed.
+    /// - [`WorldError::AddComponent`] wrapping [`ArchetypeError::TypeNotFound`] if the
+    ///   destination [`Archetype`] lacks a column for a component being added.
     pub fn add_components<T: AddComponent>(
         &mut self,
         entity: Entity,
@@ -170,9 +195,17 @@ impl World {
     ///
     /// # Errors
     ///
-    /// - If `T` can't produce a valid [`ArchetypeId`].
-    /// - If `T` subtracted from the type of `entity` can't produce a valid [`ArchetypeId`].
-    /// - If either the original [archetype][Archetype] containing `entity` or the destination [archetype][Archetype] is already borrowed in some way.
+    /// - [`WorldError::DeleteComponent`] wrapping an [`ArchetypeError`] if
+    ///   [`RemoveComponent::archetype_id`] fails to resolve `T`'s [`ArchetypeId`].
+    /// - [`WorldError::DeleteComponent`] wrapping [`ArchetypeError::EntityNotFound`] if no
+    ///   [`Archetype`] stores `entity`.
+    /// - [`WorldError::DeleteComponent`] wrapping
+    ///   [`ArchetypeError::ArchetypeIdDoesntContainThisType`] if the entity's [`ArchetypeId`]
+    ///   does not contain one of the component types in `T`.
+    /// - [`WorldError::DeleteComponent`] wrapping [`ArchetypeError::ArchetypeColumnNotWritable`]
+    ///   if a column of the source or destination [`Archetype`] is already borrowed.
+    /// - [`WorldError::DeleteComponent`] wrapping [`ArchetypeError::TypeNotFound`] if the
+    ///   destination [`Archetype`] lacks a column for a retained component.
     pub fn remove_components<T: RemoveComponent>(
         &mut self,
         entity: Entity,

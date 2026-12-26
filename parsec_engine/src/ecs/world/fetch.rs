@@ -2,15 +2,13 @@
 
 use std::{
     any::TypeId,
-    marker::PhantomData,
     sync::{Arc, PoisonError, RwLock},
 };
 
 use parsec_engine_macros::{impl_fetch, multiple_tuples};
 
 use crate::ecs::world::{
-    archetype::{Archetype, ArchetypeError, ArchetypeId, BorrowingStats},
-    component::Component,
+    archetype::{Archetype, ArchetypeError, ArchetypeId, BorrowingStats}, component::Component, query::Mut,
 };
 
 /// Represents a type that can be used to query entities from [`World`][`crate::ecs::world::World`].
@@ -27,21 +25,27 @@ pub trait Fetch: Sized {
     ///
     /// # Errors
     ///
-    /// Returns an [`ArchetypeError`] if the [`ArchetypeId`] cannot be constructed,
-    /// for example when the fetched component types contain duplicates.
+    /// - [`ArchetypeError::BundleCannotContainManyValuesOfTheSameType`] if
+    ///   [`ArchetypeId::new`] rejects duplicate component type ids within a fetch.
+    /// - [`ArchetypeError::BundleCannotContainManyValuesOfTheSameTypeMerge`] if
+    ///   merging the archetype ids of a tuple's fetched types finds duplicate component types.
     fn archetype_id() -> Result<ArchetypeId, ArchetypeError>;
     /// Creates the state used to later get specific entities.
     ///
     /// # Errors
     ///
-    /// Returns an [`ArchetypeError`] if the archetype does not contain the required
-    /// component type or if the corresponding column cannot be borrowed as requested.
+    /// - [`ArchetypeError::TypeNotFound`] if `archetype` does not contain a column for one of
+    ///   the fetched component types.
+    /// - [`ArchetypeError::ArchetypeColumnNotReadable`] if the column for a component is
+    ///   currently mutably borrowed and cannot be read from.
+    /// - [`ArchetypeError::ArchetypeColumnNotWritable`] if the column for a mutable component
+    ///   is currently borrowed and cannot be written to.
     fn prepare(archetype: &Archetype) -> Result<Self::State, ArchetypeError>;
     /// Releases the lock on borrowed types.
     ///
     /// # Errors
     ///
-    /// Returns an [`ArchetypeError`] if releasing the borrow fails.
+    /// - This function is infallible; [`ArchetypeError`] is never returned.
     fn release(state: Self::State) -> Result<(), ArchetypeError>;
     /// Gets n-th element from the state.
     ///
@@ -91,11 +95,6 @@ impl<T: Component> Fetch for T {
     }
 
     fn len(state: &Self::State) -> usize { state.len }
-}
-
-/// Marks a type to be borrowed mutably inside a [`Query`][crate::ecs::world::query::Query].
-pub struct Mut<T> {
-    _marker: PhantomData<T>,
 }
 
 /// Stores info about a mutable fetch.

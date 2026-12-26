@@ -84,10 +84,14 @@ impl Asset for Shader {
     ///
     /// # Errors
     ///
-    /// Returns [`ShaderCookError::CompilerInitialization`] if the shader
-    /// compiler cannot be created, [`ShaderCookError::Compilation`] if the
-    /// shader source fails to compile, or [`ShaderCookError::Reinterpret`] if
-    /// the compiled SPIR-V output cannot be reinterpreted.
+    /// - [`ShaderCookError::CompilerInitialization`] if creating the
+    ///   `shaderc::Compiler` fails with a `shaderc::Error`.
+    /// - [`ShaderCookError::Compilation`] if `compile_into_spirv` fails with a
+    ///   `shaderc::Error`.
+    /// - [`ShaderCookError::InvalidShaderExtension`] if the extension is not
+    ///   `"vert"` or `"frag"` when resolving the shader stage type.
+    /// - [`ShaderCookError::Reinterpret`] if reinterpreting the compiled SPIR-V
+    ///   output fails with a [`ShaderError`].
     ///
     /// # Panics
     ///
@@ -121,9 +125,10 @@ impl Asset for Shader {
     ///
     /// # Errors
     ///
-    /// Returns [`ShaderLoadError::GraphicsBackendNotFound`] if no active
-    /// graphics backend is available in the resources, or
-    /// [`ShaderLoadError::Build`] if building the shader module fails.
+    /// - [`ShaderLoadError::GraphicsBackendNotFound`] if no
+    ///   [`ActiveGraphicsBackend`] is available in the resources.
+    /// - [`ShaderLoadError::Build`] if building the shader module fails with a
+    ///   [`ShaderError`].
     fn load(
         cooked: Self::Cooked,
         _assets: &mut AssetLibrary,

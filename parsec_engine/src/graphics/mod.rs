@@ -41,7 +41,7 @@ impl ActiveGraphicsBackend {
     ///
     /// # Errors
     ///
-    /// Returns a [`BackendError`] if the backend fails to initialize.
+    /// - [`BackendError`] if the backend fails to initialize.
     pub fn with_backend<T: GraphicsBackend>(window: &Window) -> Result<Self, BackendError> {
         let backend = T::init(window)?;
         Ok(Self(Box::new(backend)))
@@ -78,8 +78,8 @@ impl ActiveEventLoop {
     ///
     /// # Errors
     ///
-    /// Returns [`EventLoopAccessError`] if called from a thread other than the one that created
-    /// this handle.
+    /// - [`EventLoopAccessError`] if called from a thread other than the one that created this
+    ///   handle.
     pub fn raw_active_event_loop(
         &self,
     ) -> Result<&winit::event_loop::ActiveEventLoop, EventLoopAccessError> {

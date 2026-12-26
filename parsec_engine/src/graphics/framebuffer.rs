@@ -55,8 +55,8 @@ impl Framebuffer {
     ///
     /// # Errors
     ///
-    /// Returns [`FramebufferError::Backend`] if the graphics backend fails to delete the
-    /// framebuffer.
+    /// - [`FramebufferError::Backend`] if the graphics backend fails to delete the
+    ///   framebuffer.
     pub fn destroy(self, backend: &mut ActiveGraphicsBackend) -> Result<(), FramebufferError> {
         Ok(backend.delete_framebuffer(self)?)
     }
@@ -99,9 +99,10 @@ impl FramebufferBuilder {
     ///
     /// # Errors
     ///
-    /// Returns [`FramebufferError::RenderpassSizeNotSet`] if no size was set,
-    /// [`FramebufferError::RenderpassNotSet`] if no renderpass was set, or
-    /// [`FramebufferError::Backend`] if the graphics backend fails to create the framebuffer.
+    /// - [`FramebufferError::RenderpassSizeNotSet`] if no size was set.
+    /// - [`FramebufferError::RenderpassNotSet`] if no renderpass was set.
+    /// - [`FramebufferError::Backend`] if the graphics backend fails to create the
+    ///   framebuffer.
     pub fn build(
         self,
         backend: &mut ActiveGraphicsBackend,

@@ -160,9 +160,10 @@ impl AssetLibrary {
     ///
     /// # Errors
     ///
-    /// Returns [`AssetError::Add`] if an asset with the same name is already
-    /// registered ([`AssetAddError::Duplicate`]) or if the name is not a valid
-    /// asset name ([`AssetAddError::InvalidName`]).
+    /// - [`AssetError::Add`] wrapping [`AssetAddError::Duplicate`] if an asset
+    ///   with the same name is already registered.
+    /// - [`AssetError::Add`] wrapping [`AssetAddError::InvalidName`] if
+    ///   `asset_name` is not a valid asset name.
     pub fn add_asset(&mut self, asset_name: &str) -> Result<(), AssetError> {
         if self.names.contains_key(asset_name) {
             return Err(AssetError::Add(asset_name.to_owned(), AssetAddError::Duplicate));
@@ -222,9 +223,25 @@ impl AssetLibrary {
     ///
     /// # Errors
     ///
-    /// Returns [`AssetError::Cook`] if any asset fails to cook, for example due
-    /// to an invalid extension, a missing source file handler or source file,
-    /// a handler error, or an I/O error writing the cooked file.
+    /// - [`AssetError::Cook`] wrapping [`AssetCookError::InvalidExtension`] if
+    ///   an asset's source file name has no valid extension.
+    /// - [`AssetError::Cook`] wrapping [`AssetCookError::HandlerNotFound`] if
+    ///   no source file handler is registered for an asset's extension.
+    /// - [`AssetError::Cook`] wrapping [`AssetCookError::FileNotFound`] if an
+    ///   asset's source file does not exist.
+    /// - [`AssetError::Cook`] wrapping [`AssetCookError::TypeMismatch`] if a
+    ///   handler reports that the asset type does not match.
+    /// - [`AssetError::Cook`] wrapping [`AssetCookError::SubresourceNotFound`]
+    ///   if a handler cannot find the requested subresource.
+    /// - [`AssetError::Cook`] wrapping [`AssetCookError::IO`] if a handler
+    ///   fails an I/O operation, or if creating the cooked directory or writing
+    ///   the cooked file fails.
+    /// - [`AssetError::Cook`] wrapping [`AssetCookError::Time`] if a handler
+    ///   fails to convert a modification time.
+    /// - [`AssetError::Cook`] wrapping [`AssetCookError::Parse`] if a handler
+    ///   fails to serialize the cooked asset.
+    /// - [`AssetError::Cook`] wrapping [`AssetCookError::Other`] if a handler
+    ///   returns an internal error.
     pub fn cook_all(&self) -> Result<(), AssetError> {
         for (desc, _) in self.assets.values() {
             self.cook_asset(desc)?;
@@ -305,10 +322,39 @@ impl AssetLibrary {
     ///
     /// # Errors
     ///
-    /// Returns [`AssetError::Load`] if the asset is not registered, the
-    /// registered asset type differs from `T`, the cooked file is missing or
-    /// invalid, deserialization fails, the asset loader returns an error.
-    /// In debug builds returns [`AssetError::Cook`] if re-cooking fails.
+    /// - [`AssetError::Load`] wrapping [`AssetLoadError::NotFound`] if
+    ///   `asset_name` is not registered or its entry is missing.
+    /// - [`AssetError::Load`] wrapping [`AssetLoadError::TypeMismatch`] if the
+    ///   registered asset type differs from `T`.
+    /// - [`AssetError::Load`] wrapping [`AssetLoadError::CookedFileNotFound`]
+    ///   in debug builds if the cooked path is not a regular file.
+    /// - [`AssetError::Load`] wrapping [`AssetLoadError::IO`] if reading
+    ///   source metadata or the cooked file fails, including when the cooked
+    ///   file is missing in non-debug builds.
+    /// - [`AssetError::Load`] wrapping [`AssetLoadError::Time`] in debug
+    ///   builds if a modification time cannot be converted.
+    /// - [`AssetError::Load`] wrapping [`AssetLoadError::Parse`] if the cooked
+    ///   bytes cannot be deserialized.
+    /// - [`AssetError::Load`] wrapping [`AssetLoadError::Other`] if
+    ///   [`Asset::load`] fails, boxing its `LoadError`.
+    /// - [`AssetError::Cook`] wrapping [`AssetCookError::InvalidExtension`] in
+    ///   debug builds if re-cooking finds no valid source extension.
+    /// - [`AssetError::Cook`] wrapping [`AssetCookError::HandlerNotFound`] in
+    ///   debug builds if re-cooking finds no source file handler.
+    /// - [`AssetError::Cook`] wrapping [`AssetCookError::FileNotFound`] in
+    ///   debug builds if re-cooking finds no source file.
+    /// - [`AssetError::Cook`] wrapping [`AssetCookError::TypeMismatch`] in
+    ///   debug builds if a handler reports a type mismatch.
+    /// - [`AssetError::Cook`] wrapping [`AssetCookError::SubresourceNotFound`]
+    ///   in debug builds if a handler cannot find the subresource.
+    /// - [`AssetError::Cook`] wrapping [`AssetCookError::IO`] in debug builds
+    ///   if a handler or cooked file write fails with an I/O error.
+    /// - [`AssetError::Cook`] wrapping [`AssetCookError::Time`] in debug
+    ///   builds if a handler fails to convert a modification time.
+    /// - [`AssetError::Cook`] wrapping [`AssetCookError::Parse`] in debug
+    ///   builds if a handler fails to serialize the cooked asset.
+    /// - [`AssetError::Cook`] wrapping [`AssetCookError::Other`] in debug
+    ///   builds if a handler returns an internal error.
     pub fn load<T: Asset>(
         &mut self,
         asset_name: &str,

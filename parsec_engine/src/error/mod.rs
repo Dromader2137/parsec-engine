@@ -41,7 +41,7 @@ where
     ///
     /// # Errors
     ///
-    /// Returns [`NoneErr`] if `self` is `None`.
+    /// - [`NoneErr`] if `self` is `None`.
     fn to_err(self) -> Result<T, NoneErr>;
 }
 

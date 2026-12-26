@@ -1,6 +1,6 @@
 //! Shader module types and utilities for loading SPIR-V shader code.
 //!
-//! This module defines handles for GPU shader modules, a builder
+//! This module defines handles and descriptors for GPU shader modules, a builder
 //! for creating shader modules on a graphics backend, error types, and helpers
 //! for reading and converting shader bytecode.
 
@@ -19,8 +19,6 @@ pub struct ShaderHandle {
 
 impl ShaderHandle {
     /// Creates a new shader handle from the given backend-assigned identifier.
-    ///
-    /// Should only be used by graphics backends.
     pub fn new(id: u32) -> Self { Self { id } }
 
     /// Returns the backend-assigned identifier of this handle.
@@ -50,7 +48,8 @@ impl ShaderModule {
     ///
     /// # Errors
     ///
-    /// Returns [`ShaderError::Backend`] if the backend fails to delete the shader.
+    /// - [`ShaderError::Backend`] if the backend fails to delete the shader,
+    ///   wrapping the underlying [`BackendError`].
     pub fn destroy(self, backend: &mut ActiveGraphicsBackend) -> Result<(), ShaderError> {
         Ok(backend.delete_shader(self)?)
     }
@@ -76,7 +75,7 @@ impl<'a> ShaderModuleBuilder<'a> {
         self
     }
 
-    /// Sets the shader type for the module.
+    /// Sets the shader stage type for the module.
     pub fn shader_type(mut self, shader_type: ShaderType) -> Self {
         self.shader_type = shader_type;
         self
@@ -86,8 +85,9 @@ impl<'a> ShaderModuleBuilder<'a> {
     ///
     /// # Errors
     ///
-    /// Returns [`ShaderError::MissingCode`] if no shader code was provided, or
-    /// [`ShaderError::Backend`] if the backend fails to create the shader.
+    /// - [`ShaderError::MissingCode`] if no shader code was provided.
+    /// - [`ShaderError::Backend`] if the backend fails to create the shader,
+    ///   wrapping the underlying [`BackendError`].
     pub fn build(self, backend: &mut ActiveGraphicsBackend) -> Result<ShaderModule, ShaderError> {
         let code = self.code.ok_or(ShaderError::MissingCode)?;
         let handle = backend.create_shader(code, self.shader_type)?;
@@ -113,9 +113,9 @@ pub enum ShaderError {
 /// The pipeline stage a shader module is intended to run in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum ShaderType {
-    /// The vertex shader stage.
+    /// A vertex shader.
     Vertex,
-    /// The fragment shader stage.
+    /// A fragment (pixel) shader.
     Fragment,
 }
 
@@ -135,9 +135,8 @@ pub enum ShaderType {
 ///
 /// # Errors
 ///
-/// Returns [`ShaderError::ShaderFileError`] if the file cannot be opened or read,
-/// including if it is shorter than expected or encounters an I/O error while
-/// seeking or reading.
+/// - [`ShaderError::ShaderFileError`] if the file cannot be opened, sought,
+///   or read, wrapping the underlying [`std::io::Error`].
 pub fn read_shader_code(path: &str) -> Result<Vec<u32>, ShaderError> {
     let mut file = match File::open(path) {
         Ok(val) => val,
@@ -177,7 +176,7 @@ pub fn read_shader_code(path: &str) -> Result<Vec<u32>, ShaderError> {
 ///
 /// # Errors
 ///
-/// This function currently never returns an error.
+/// - This function is infallible and never returns an error; it always returns `Ok`.
 pub fn reinterpret_shader_code(bytes: &[u8]) -> Result<Vec<u32>, ShaderError> {
     let size = bytes.len();
     let words = size / 4;

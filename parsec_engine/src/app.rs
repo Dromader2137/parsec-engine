@@ -1,4 +1,4 @@
-//! Application lifecycle management.
+//! Modele responsible managing the lifecycle of an application.
 
 use crate::{
     assets::library::AssetLibrary,
@@ -32,9 +32,9 @@ pub enum AppError {
 /// Root application container that owns the ECS world, resources, systems, and asset library.
 #[allow(unused)]
 pub struct App {
-    /// Registered systems grouped by [`SystemTrigger`].
+    /// Registered systems grouped by the [`SystemTrigger`] that runs them.
     pub systems: Systems,
-    /// Library of assets used by the application.
+    /// Library of assets used by the application and its systems.
     pub assets: AssetLibrary,
     world: World,
     resources: Resources,
@@ -56,11 +56,12 @@ impl App {
     ///
     /// # Errors
     ///
-    /// Returns a [`SystemError`] wrapping:
-    /// - an [`AssetError`](crate::assets::AssetError) from [`AssetLibrary::cook_all`] if
-    ///   `PARSEC_COOK_ASSETS` is set and cooking any registered asset fails;
-    /// - an [`AppError::EventLoop`] if creating the winit event loop or running it via
-    ///   `run_app` fails with a [`winit::error::EventLoopError`].
+    /// - [`SystemError`] wrapping [`AssetError::Cook`](crate::assets::AssetError::Cook) if
+    ///   `PARSEC_COOK_ASSETS` is set and [`AssetLibrary::cook_all`] fails to cook any registered
+    ///   asset.
+    /// - [`SystemError`] wrapping [`AppError::EventLoop`] if creating the winit event loop with
+    ///   `EventLoop::new` or running it with `run_app` fails with a
+    ///   [`winit::error::EventLoopError`].
     pub fn execute(&mut self) -> Result<(), SystemError> {
         if option_env!("PARSEC_COOK_ASSETS").is_some() {
             self.assets.cook_all()?;
@@ -75,7 +76,7 @@ impl App {
         Ok(())
     }
 
-    pub(crate) fn execute_system(&mut self, system_trigger: SystemTrigger) {
+    fn execute_system(&mut self, system_trigger: SystemTrigger) {
         if let Err(err) = self.systems.fire_trigger(
             system_trigger,
             &mut self.world,

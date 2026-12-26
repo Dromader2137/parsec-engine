@@ -6,6 +6,8 @@
 
 #![deny(clippy::unwrap_used)]
 #![deny(clippy::expect_used)]
+#![deny(missing_docs)]
+#![deny(rustdoc::all)]
 
 pub mod app;
 pub mod assets;

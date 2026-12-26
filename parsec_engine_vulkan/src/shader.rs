@@ -32,10 +32,10 @@ impl VulkanShaderModule {
     ///
     /// # Errors
     ///
-    /// Returns [`VulkanShaderError::CreationError`] if the Vulkan device rejects
-    /// shader module creation (for example, due to invalid SPIR-V code or an
-    /// out-of-memory condition). [`VulkanShaderError::ShaderFileError`] is not
-    /// returned by this function.
+    /// - [`VulkanShaderError::CreationError`] is returned if
+    ///   shader module creation fails, wrapping the underlying
+    ///   [`ash::vk::Result`] (for example, due to invalid SPIR-V code or an out-of-memory
+    ///   condition).
     pub fn new(
         device: &VulkanDevice,
         code: &[u32],

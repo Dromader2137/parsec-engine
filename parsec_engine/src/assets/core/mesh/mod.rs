@@ -128,8 +128,7 @@ impl Asset for Mesh {
     ///
     /// # Errors
     ///
-    /// Currently infallible; returns a [`MeshCookError`] only if future cooking
-    /// validation fails.
+    /// - This function is infallible; [`MeshCookError`] is never returned.
     fn cook(input_data: Self::Input) -> Result<Self::Cooked, Self::CookError> {
         Ok(CookedMesh::from_input(input_data))
     }
@@ -138,9 +137,10 @@ impl Asset for Mesh {
     ///
     /// # Errors
     ///
-    /// Returns [`MeshLoadError::GraphicsBackendNotFound`] if no
-    /// [`ActiveGraphicsBackend`] is available in `resources`, or
-    /// [`MeshLoadError::Buffer`] if creating or uploading mesh buffers fails.
+    /// - [`MeshLoadError::GraphicsBackendNotFound`] if no [`ActiveGraphicsBackend`]
+    ///   is available in `resources`.
+    /// - [`MeshLoadError::Buffer`] if creating or uploading the mesh buffers fails
+    ///   with a [`BufferError`].
     fn load(
         cooked: Self::Cooked,
         _assets: &mut AssetLibrary,

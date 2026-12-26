@@ -38,8 +38,8 @@ impl Sampler {
     ///
     /// # Errors
     ///
-    /// Returns [`SamplerError::Backend`] if the graphics backend fails to delete
-    /// the sampler.
+    /// - [`SamplerError::Backend`] if the graphics backend fails to delete the
+    ///   sampler and returns a [`BackendError`].
     pub fn destroy(self, backend: &mut ActiveGraphicsBackend) -> Result<(), SamplerError> {
         Ok(backend.delete_image_sampler(self)?)
     }
@@ -60,8 +60,8 @@ impl SamplerBuilder {
     ///
     /// # Errors
     ///
-    /// Returns [`SamplerError::Backend`] if the graphics backend fails to create
-    /// the sampler.
+    /// - [`SamplerError::Backend`] if the graphics backend fails to create the
+    ///   sampler and returns a [`BackendError`].
     pub fn build(self, backend: &mut ActiveGraphicsBackend) -> Result<Sampler, SamplerError> {
         let handle = backend.create_image_sampler()?;
         Ok(Sampler::new(handle))

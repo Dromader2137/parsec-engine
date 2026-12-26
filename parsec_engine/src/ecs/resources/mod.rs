@@ -61,6 +61,7 @@ impl Resources {
     /// replaced.
     pub fn add<R: ResourceMarker>(&mut self, resource: R) { self.add_boxed(Box::new(resource)); }
 
+    /// Adds a box containing `resource` to global storage.
     fn add_boxed(&mut self, resource: Box<dyn ResourceMarker>) {
         let type_id = (*resource).resource_id();
         self.resources.insert(type_id, ResourceData::new_any(resource));
@@ -133,7 +134,10 @@ impl Resources {
     ///
     /// # Errors
     ///
-    /// - If there is no resource of type `R`.
+    /// - [`ResourceError::ResourceNotFound`] if there is no resource of type `R` in the
+    ///   storage, or if a resource dependency or dependent is missing while unlinking it.
+    /// - [`ResourceError::ResourceDependedOn`] if other resources depend on the resource of
+    ///   type `R`, so it cannot be removed.
     pub fn remove<R: ResourceMarker>(&mut self) -> Result<(), ResourceError> {
         let type_id = TypeId::of::<R>();
         let resource = self

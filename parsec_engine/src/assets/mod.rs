@@ -44,16 +44,16 @@ pub trait Asset: Sized + 'static {
     ///
     /// # Errors
     ///
-    /// Returns `Self::CookError` if the input data cannot be converted into a
-    /// valid cooked asset.
+    /// - `Self::CookError` if the input data cannot be converted into a valid
+    ///   cooked asset.
     fn cook(input_data: Self::Input) -> Result<Self::Cooked, Self::CookError>;
     /// Loads and initializes this asset from its cooked representation.
     ///
     /// # Errors
     ///
-    /// Returns `Self::LoadError` if the cooked data cannot be loaded into a
-    /// runtime asset, including when required assets or resources are missing
-    /// or invalid.
+    /// - `Self::LoadError` if the cooked data cannot be loaded into a runtime
+    ///   asset, including when required assets or resources are missing or
+    ///   invalid.
     fn load(
         cooked: Self::Cooked,
         assets: &mut AssetLibrary,

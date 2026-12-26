@@ -43,8 +43,9 @@ impl Renderpass {
     ///
     /// # Errors
     ///
-    /// Returns [`RenderpassError::Backend`] if the backend fails to delete the
-    /// renderpass.
+    /// - [`RenderpassError::Backend`] if the backend fails to delete the
+    ///   renderpass, wrapping a [`BackendError`] when the renderpass is not
+    ///   found or cannot be destroyed.
     pub fn destroy(self, backend: &mut ActiveGraphicsBackend) -> Result<(), RenderpassError> {
         Ok(backend.delete_renderpass(self)?)
     }
@@ -75,8 +76,9 @@ impl RenderpassBuilder {
     ///
     /// # Errors
     ///
-    /// Returns [`RenderpassError::Backend`] if the backend fails to create the
-    /// renderpass.
+    /// - [`RenderpassError::Backend`] if the backend fails to create the
+    ///   renderpass, wrapping a [`BackendError`] when renderpass creation fails
+    ///   in the backend.
     pub fn build(self, backend: &mut ActiveGraphicsBackend) -> Result<Renderpass, RenderpassError> {
         let handle = backend.create_renderpass(&self.attachments)?;
         Ok(Renderpass::new(handle, self.attachments))

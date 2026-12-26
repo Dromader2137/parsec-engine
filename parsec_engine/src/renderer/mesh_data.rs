@@ -29,8 +29,12 @@ impl<V: Vertex> MeshBuffer<V> {
     ///
     /// # Errors
     ///
-    /// Returns a [`BufferError::Backend`] error if the graphics backend fails
-    /// to create either the vertex buffer or the index buffer.
+    /// - [`BufferError::Backend`]: returned when the graphics backend fails to
+    ///   create the vertex buffer, wrapping the underlying
+    ///   [`BackendError`](crate::graphics::backend::BackendError).
+    /// - [`BufferError::Backend`]: returned when the graphics backend fails to
+    ///   create the index buffer, wrapping the underlying
+    ///   [`BackendError`](crate::graphics::backend::BackendError).
     pub fn new(
         backend: &mut ActiveGraphicsBackend,
         vertices: &[V],
@@ -86,8 +90,12 @@ impl<V: Vertex> MeshData<V> {
     ///
     /// # Errors
     ///
-    /// Returns a [`BufferError::Backend`] error if the underlying
-    /// [`MeshBuffer::new`] call fails to create either buffer on `backend`.
+    /// - [`BufferError::Backend`]: returned when [`MeshBuffer::new`] fails to
+    ///   create the vertex buffer on `backend`, wrapping the underlying
+    ///   [`BackendError`](crate::graphics::backend::BackendError).
+    /// - [`BufferError::Backend`]: returned when [`MeshBuffer::new`] fails to
+    ///   create the index buffer on `backend`, wrapping the underlying
+    ///   [`BackendError`](crate::graphics::backend::BackendError).
     pub fn new(
         backend: &mut ActiveGraphicsBackend,
         vertices: &[V],

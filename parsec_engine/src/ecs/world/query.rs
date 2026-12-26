@@ -7,7 +7,13 @@ use crate::ecs::{
     world::{World, archetype::ArchetypeError, fetch::Fetch},
 };
 
-/// Stores the data needed to query entities from [`World`][crate::ecs::world::World].
+/// Marks a type to be borrowed mutably inside a [`Query`].
+pub struct Mut<T> {
+    _marker: PhantomData<T>,
+}
+
+
+/// Stores the data needed to query entities from [`World`].
 pub struct Query<T: Fetch + Fetch> {
     fetches: Vec<T::State>,
     entities: Vec<Vec<Entity>>,

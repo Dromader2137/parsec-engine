@@ -205,9 +205,47 @@ pub struct RendererFramebuffers(
 ///
 /// # Errors
 ///
-/// Returns an error if a required resource is missing or already borrowed, or if creating the
-/// renderer's renderpass, swapchain images, depth image, framebuffers, synchronization objects,
-/// command lists, shadows, or lights fails.
+/// - [`SystemError`] wrapping [`RendererError::ResourceNotFound`] if the
+///   `ActiveGraphicsBackend` resource is missing or already borrowed.
+/// - [`SystemError`] wrapping [`RendererError::ResourceNotFound`] if the `Window`
+///   resource is missing or already borrowed.
+/// - [`SystemError`] wrapping [`RendererError::Renderpass`] if building the main
+///   renderpass fails, wrapping [`RenderpassError::Backend`].
+/// - [`SystemError`] wrapping [`RendererError::Image`] if creating a swapchain
+///   present image view fails, wrapping [`ImageError::Backend`].
+/// - [`SystemError`] wrapping [`RendererError::Image`] if the window size yields an
+///   invalid depth image size, wrapping [`ImageError::InvalidImageSize`].
+/// - [`SystemError`] wrapping [`RendererError::Image`] if creating the depth image
+///   or its image view fails, wrapping [`ImageError::Backend`].
+/// - [`SystemError`] wrapping [`RendererError::Framebuffer`] if building a main
+///   framebuffer fails, wrapping [`FramebufferError::Backend`].
+/// - [`SystemError`] wrapping [`RendererError::Backend`] if creating a frame
+///   synchronization fence or semaphore fails, wrapping [`BackendError`].
+/// - [`SystemError`] wrapping [`RendererError::Backend`] if creating an image
+///   synchronization semaphore fails, wrapping [`BackendError`].
+/// - [`SystemError`] wrapping [`RendererError::Backend`] if creating a command
+///   list fails, wrapping [`BackendError`].
+/// - [`SystemError`] wrapping [`RendererError::Renderpass`] if building the shadow
+///   renderpass fails, wrapping [`RenderpassError::Backend`].
+/// - [`SystemError`] wrapping [`RendererError::Shader`] if building the shadow
+///   vertex or fragment shader module fails, wrapping [`ShaderError::Backend`].
+/// - [`SystemError`] wrapping [`RendererError::Pipeline`] if building the shadow
+///   material resource layouts or pipeline fails, wrapping [`PipelineError::Backend`].
+/// - [`SystemError`] wrapping [`RendererError::IntegratedImage`] if creating the
+///   shadow texture image or its image view fails, wrapping
+///   [`IntegratedImageError::Image`], which wraps [`ImageError::Backend`].
+/// - [`SystemError`] wrapping [`RendererError::IntegratedImage`] if creating the
+///   shadow texture sampler fails, wrapping [`IntegratedImageError::Sampler`],
+///   which wraps [`SamplerError::Backend`](crate::graphics::sampler::SamplerError::Backend).
+/// - [`SystemError`] wrapping [`RendererError::Pipeline`] if creating or binding
+///   the shadow texture pipeline resource fails, wrapping [`PipelineError::Backend`].
+/// - [`SystemError`] wrapping [`RendererError::Framebuffer`] if building the
+///   shadow framebuffer fails, wrapping [`FramebufferError::Backend`].
+/// - [`SystemError`] wrapping [`RendererError::Buffer`] if creating the light
+///   storage buffer fails, wrapping [`BufferError::Backend`].
+/// - [`SystemError`] wrapping [`RendererError::Pipeline`] if creating the light
+///   resource layout or resource, or binding the light storage buffer, fails,
+///   wrapping [`PipelineError::Backend`].
 pub fn init_renderer(ctx: Ctx) -> Result<(), SystemError> { Ok(try_init_renderer(ctx)?) }
 
 fn try_init_renderer(ctx: Ctx) -> Result<(), RendererError> {
@@ -329,10 +367,83 @@ fn recreate_size_dependent_components(
 ///
 /// # Errors
 ///
-/// Returns an error if a required renderer resource is missing or already borrowed, if
-/// recreating size-dependent resources fails, if a referenced mesh, material, material base,
-/// camera, or transform is not found, or if the graphics backend fails while starting, submitting,
-/// presenting, or synchronizing the frame.
+/// - [`SystemError`] wrapping [`RendererError::ResourceNotFound`] if the
+///   `ActiveGraphicsBackend` resource is missing or already borrowed.
+/// - [`SystemError`] wrapping [`RendererError::ResourceNotFound`] if the
+///   `RendererCurrentFrame` resource is missing or already borrowed.
+/// - [`SystemError`] wrapping [`RendererError::ResourceNotFound`] if the
+///   `ResizeFlag` resource is missing or already borrowed.
+/// - [`SystemError`] wrapping [`RendererError::ResourceNotFound`] if the
+///   `RendererFramesInFlight` resource is missing or already borrowed.
+/// - [`SystemError`] wrapping [`RendererError::ResourceNotFound`] if the `Window`
+///   resource is missing or already borrowed.
+/// - [`SystemError`] wrapping [`RendererError::ResourceNotFound`] if the
+///   `Vec<RendererFrameSync>` resource is missing or already borrowed.
+/// - [`SystemError`] wrapping [`RendererError::ResourceNotFound`] if the
+///   `Vec<RendererImageSync>` resource is missing or already borrowed.
+/// - [`SystemError`] wrapping [`RendererError::ResourceNotFound`] if the
+///   `RendererPresentImages` resource is missing or already borrowed.
+/// - [`SystemError`] wrapping [`RendererError::ResourceNotFound`] if the
+///   `RendererDepthImage` resource is missing or already borrowed.
+/// - [`SystemError`] wrapping [`RendererError::ResourceNotFound`] if the
+///   `RendererMainRenderpass` resource is missing or already borrowed.
+/// - [`SystemError`] wrapping [`RendererError::ResourceNotFound`] if the
+///   `RendererFramebuffers` resource is missing or already borrowed.
+/// - [`SystemError`] wrapping [`RendererError::ResourceNotFound`] if the
+///   `Vec<CommandList>` resource is missing or already borrowed.
+/// - [`SystemError`] wrapping [`RendererError::ResourceNotFound`] if the
+///   `Vec<Draw>` resource is missing or already borrowed.
+/// - [`SystemError`] wrapping [`RendererError::ResourceNotFound`] if the
+///   `IdStore<MeshData<DefaultVertex>>` resource is missing or already borrowed.
+/// - [`SystemError`] wrapping [`RendererError::ResourceNotFound`] if the
+///   `IdStore<MaterialData>` resource is missing or already borrowed.
+/// - [`SystemError`] wrapping [`RendererError::ResourceNotFound`] if the
+///   `IdStore<MaterialBase>` resource is missing or already borrowed.
+/// - [`SystemError`] wrapping [`RendererError::ResourceNotFound`] if the
+///   `IdStore<TransformData>` resource is missing or already borrowed.
+/// - [`SystemError`] wrapping [`RendererError::ResourceNotFound`] if the
+///   `IdStore<CameraData>` resource is missing or already borrowed.
+/// - [`SystemError`] wrapping [`RendererError::ResourceNotFound`] if the
+///   `RendererShadows` resource is missing or already borrowed.
+/// - [`SystemError`] wrapping [`RendererError::ResourceNotFound`] if the
+///   `RendererLights` resource is missing or already borrowed.
+/// - [`SystemError`] wrapping [`RendererError::Backend`] if resizing the graphics
+///   backend or its swapchain fails in `handle_resize`, wrapping [`BackendError`].
+/// - [`SystemError`] wrapping [`RendererError::Image`] if recreating a present
+///   image's view fails while creating the new view or destroying the old view,
+///   wrapping [`ImageError::Backend`].
+/// - [`SystemError`] wrapping [`RendererError::Image`] if recreating the depth
+///   image or its view fails while creating the new resources or destroying the
+///   old resources, wrapping [`ImageError::Backend`].
+/// - [`SystemError`] wrapping [`RendererError::Framebuffer`] if building a
+///   replacement framebuffer fails, wrapping [`FramebufferError::Backend`].
+/// - [`SystemError`] wrapping [`RendererError::Framebuffer`] if destroying an old
+///   framebuffer fails, wrapping [`FramebufferError::Backend`].
+/// - [`SystemError`] wrapping [`RendererError::MeshDataNotFound`] if a mesh ID
+///   referenced by a draw is not present in the mesh data store.
+/// - [`SystemError`] wrapping [`RendererError::CameraDataNotFound`] if a camera ID
+///   referenced by a draw is not present in the camera data store.
+/// - [`SystemError`] wrapping [`RendererError::TransformDataNotFound`] if a
+///   transform ID referenced by a draw as a camera transform or transform is not
+///   present in the transform data store.
+/// - [`SystemError`] wrapping [`RendererError::MaterialDataNotFound`] if a
+///   material ID referenced by a draw is not present in the material data store.
+/// - [`SystemError`] wrapping [`RendererError::MaterialBaseNotFound`] if the
+///   material base ID of a drawn material is not present in the material base
+///   store.
+/// - [`SystemError`] wrapping [`RendererError::Backend`] if starting a frame or
+///   acquiring the next swapchain image fails in `start_frame`, wrapping
+///   [`BackendError`].
+/// - [`SystemError`] wrapping [`RendererError::Backend`] if resetting the
+///   command buffer fence fails in `reset_gpu_to_cpu_fence`, wrapping
+///   [`BackendError`].
+/// - [`SystemError`] wrapping [`RendererError::Backend`] if submitting the
+///   recorded command list fails in `submit_commands`, wrapping [`BackendError`].
+/// - [`SystemError`] wrapping [`RendererError::Backend`] if ending the frame or
+///   presenting the swapchain image fails in `end_frame`, wrapping [`BackendError`].
+/// - [`SystemError`] wrapping [`RendererError::Backend`] if waiting on the
+///   command buffer fence fails in `wait_gpu_to_cpu_fence`, wrapping
+///   [`BackendError`].
 ///
 /// # Panics
 ///
@@ -496,7 +607,9 @@ fn try_render(ctx: Ctx) -> Result<(), RendererError> {
 ///
 /// # Errors
 ///
-/// Returns an error if the draw queue resource is missing or already borrowed.
+/// - [`SystemError`] wrapping [`RendererError::ResourceNotFound`] if the
+///   `Vec<Draw>` draw queue resource is missing or already borrowed, so
+///   [`Resources::get_mut`] cannot acquire a mutable borrow and returns `None`.
 pub fn queue_clear(ctx: Ctx) -> Result<(), SystemError> {
     get_resource_mut::<Vec<Draw>>(ctx.resources)?.clear();
     Ok(())

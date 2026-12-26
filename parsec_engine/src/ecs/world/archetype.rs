@@ -59,7 +59,8 @@ impl ArchetypeId {
     ///
     /// # Errors
     ///
-    /// - If `component_types` contains multiple instances of the same [`TypeId`].
+    /// - [`ArchetypeError::BundleCannotContainManyValuesOfTheSameType`] if
+    ///   `component_types` contains duplicate [`TypeId`] values.
     pub fn new(component_types: Vec<TypeId>) -> Result<ArchetypeId, ArchetypeError> {
         let mut set = HashSet::new();
         let mut hash = 0_u64;
@@ -80,7 +81,8 @@ impl ArchetypeId {
     ///
     /// # Errors
     ///
-    /// - If the resulting id has duplicate components.
+    /// - [`ArchetypeError::BundleCannotContainManyValuesOfTheSameTypeMerge`] if
+    ///   merging adds a component type already present in `self`.
     pub fn merge_with(&self, other: ArchetypeId) -> Result<ArchetypeId, ArchetypeError> {
         let mut set = self.component_types.clone();
         let mut hash = self.hash;
@@ -101,7 +103,8 @@ impl ArchetypeId {
     ///
     /// # Errors
     ///
-    /// - If `self` doesn't contain some component types present in `other`.
+    /// - [`ArchetypeError::ArchetypeIdDoesntContainThisType`] if `self` does not
+    ///   contain a component type present in `other`.
     pub fn remove_from(&self, other: ArchetypeId) -> Result<ArchetypeId, ArchetypeError> {
         let mut set = self.component_types.clone();
         let mut hash = self.hash;
@@ -226,7 +229,7 @@ impl ArchetypeColumn {
     ///
     /// # Errors
     ///
-    /// - If the column is not writable <=> `self.borrow.access` != [`ArchetypeColumnAccess::ReadWrite`].
+    /// - [`ArchetypeError::ArchetypeColumnNotWritable`] if the column is not writable.
     fn push<T: Component>(&mut self, value: T) -> Result<(), ArchetypeError> {
         self.set_component_size::<T>();
 
@@ -248,7 +251,7 @@ impl ArchetypeColumn {
     ///
     /// # Errors
     ///
-    /// - If the column is not writable (`self.borrow.access` != [`ArchetypeColumnAccess::ReadWrite`]).
+    /// - [`ArchetypeError::ArchetypeColumnNotWritable`] if the column is not writable.
     fn push_raw(&mut self, data: Vec<u8>) -> Result<(), ArchetypeError> {
         if !self.is_mutable() {
             return Err(ArchetypeError::ArchetypeColumnNotWritable);
@@ -264,7 +267,7 @@ impl ArchetypeColumn {
     ///
     /// # Errors
     ///
-    /// - If the column is not writable (`self.borrow.access` != [`ArchetypeColumnAccess::ReadWrite`]).
+    /// - [`ArchetypeError::ArchetypeColumnNotWritable`] if the column is not writable.
     fn pop(&mut self) -> Result<(), ArchetypeError> {
         if !self.is_mutable() {
             return Err(ArchetypeError::ArchetypeColumnNotWritable);
@@ -290,8 +293,8 @@ impl ArchetypeColumn {
     ///
     /// # Errors
     ///
-    /// - If `from` or `to` are larger than `self.rows` (out of bounds).
-    /// - If the column is not writable (`self.borrow.access` != [`ArchetypeColumnAccess::ReadWrite`]).
+    /// - [`ArchetypeError::ArchetypeColumnNotWritable`] if the column is not writable.
+    /// - [`ArchetypeError::EntityNotFound`] if `from` or `to` is out of bounds.
     fn copy(&mut self, from: usize, to: usize) -> Result<(), ArchetypeError> {
         if !self.is_mutable() {
             return Err(ArchetypeError::ArchetypeColumnNotWritable);
@@ -317,8 +320,8 @@ impl ArchetypeColumn {
     ///
     /// # Errors
     ///
-    /// - If `idx` are larger than `self.rows` (out of bounds).
-    /// - If the column is not readable (`self.borrow.access` != [`ArchetypeColumnAccess::Read`]).
+    /// - [`ArchetypeError::ArchetypeColumnNotReadable`] if the column is not readable.
+    /// - [`ArchetypeError::EntityNotFound`] if `idx` is out of bounds.
     fn get_raw(&self, idx: usize) -> Result<&[u8], ArchetypeError> {
         if !self.is_readable() {
             return Err(ArchetypeError::ArchetypeColumnNotReadable);
@@ -335,7 +338,7 @@ impl ArchetypeColumn {
     ///
     /// # Errors
     ///
-    /// - If the column is not readable (`self.borrow.access` != [`ArchetypeColumnAccess::Read`]).
+    /// - [`ArchetypeError::ArchetypeColumnNotReadable`] if the column is not readable.
     fn get_slice<T: Component>(&self) -> Result<&[T], ArchetypeError> {
         if !self.is_readable() {
             return Err(ArchetypeError::ArchetypeColumnNotReadable);
@@ -355,7 +358,7 @@ impl ArchetypeColumn {
     ///
     /// # Errors
     ///
-    /// - If the column is not writable (`self.borrow.access` != [`ArchetypeColumnAccess::ReadWrite`]).
+    /// - [`ArchetypeError::ArchetypeColumnNotWritable`] if the column is not writable.
     #[allow(clippy::mut_from_ref)]
     fn get_mut_slice<T: Component>(&self) -> Result<&mut [T], ArchetypeError> {
         if !self.is_mutable() {
@@ -390,7 +393,7 @@ type RawMutData<T> = (*mut [T], Arc<RwLock<BorrowingStats>>, usize);
 
 impl Archetype {
     /// Creates a new empty [`Archetype`] with no columns or entities.
-    pub fn new() -> Archetype {
+    pub(super) fn new() -> Archetype {
         Archetype { columns: HashMap::new(), bundle_count: 0, entities: Vec::new() }
     }
 
@@ -405,8 +408,8 @@ impl Archetype {
     ///
     /// # Errors
     ///
-    /// - If `self` doesn't store components of type `T`.
-    /// - If column storing components of type `T` is not writable.
+    /// - [`ArchetypeError::TypeNotFound`] if `self` does not store components of type `T`.
+    /// - [`ArchetypeError::ArchetypeColumnNotWritable`] if the `T` column is not writable.
     pub fn add<T: Component>(&mut self, value: T) -> Result<(), ArchetypeError> {
         let type_id = TypeId::of::<T>();
 
@@ -422,8 +425,8 @@ impl Archetype {
     ///
     /// # Errors
     ///
-    /// - If `self` doesn't store components of type `type_id`.
-    /// - If column storing components of type `type_id` is not writable.
+    /// - [`ArchetypeError::TypeNotFound`] if `self` does not store components of type `type_id`.
+    /// - [`ArchetypeError::ArchetypeColumnNotWritable`] if the stored column is not writable.
     pub fn add_raw(
         &mut self,
         type_size: usize,
@@ -443,7 +446,7 @@ impl Archetype {
     ///
     /// # Errors
     ///
-    /// - If any column is not writable.
+    /// - [`ArchetypeError::ArchetypeColumnNotWritable`] if any column is not writable.
     pub fn new_entity(&mut self, id: u32) -> Result<Entity, ArchetypeError> {
         if !self.are_all_columns_mutable() {
             return Err(ArchetypeError::ArchetypeColumnNotWritable);
@@ -474,8 +477,9 @@ impl Archetype {
     ///
     /// # Errors
     ///
-    /// - If `self` doesn`t store `entity`.
-    /// - If any column is not writable.
+    /// - [`ArchetypeError::ArchetypeColumnNotWritable`] if any column is not writable.
+    /// - [`ArchetypeError::EntityNotFound`] if `self` does not store `entity`
+    ///   or a column row index is out of bounds.
     pub fn delete_entity(&mut self, entity: Entity) -> Result<(), ArchetypeError> {
         if !self.are_all_columns_mutable() {
             return Err(ArchetypeError::ArchetypeColumnNotWritable);
@@ -505,8 +509,11 @@ impl Archetype {
     ///
     /// # Errors
     ///
-    /// - If `self` doesn`t store `entity`.
-    /// - If any column is not writable.
+    /// - [`ArchetypeError::ArchetypeColumnNotWritable`] if any column is not writable.
+    /// - [`ArchetypeError::ArchetypeColumnNotReadable`] if a column is not
+    ///   readable when its raw data is read.
+    /// - [`ArchetypeError::EntityNotFound`] if `self` does not store `entity`
+    ///   or a column row index is out of bounds.
     pub fn cut_entity(&mut self, entity: Entity) -> Result<CutEntityData, ArchetypeError> {
         if !self.are_all_columns_mutable() {
             return Err(ArchetypeError::ArchetypeColumnNotWritable);
@@ -554,9 +561,7 @@ impl Archetype {
 
     /// Gets a reference to the column storing components of type `T`.
     ///
-    /// # Errors
-    ///
-    /// - If `self` doesn't store components of type `T`.
+    /// Returns `None` if `self` doesn't store components of type `T`.
     fn get_column<T: Component>(&self) -> Option<&ArchetypeColumn> {
         self.columns.get(&TypeId::of::<T>())
     }
@@ -565,8 +570,8 @@ impl Archetype {
     ///
     /// # Errors
     ///
-    /// - If `self` doesn't store components of type `T`.
-    /// - If column storing `T` components is not readable.
+    /// - [`ArchetypeError::TypeNotFound`] if `self` does not store components of type `T`.
+    /// - [`ArchetypeError::ArchetypeColumnNotReadable`] if the `T` column is not readable.
     pub fn get<T: Component>(&self) -> Result<RawData<T>, ArchetypeError> {
         let column = self.get_column::<T>().ok_or(ArchetypeError::TypeNotFound)?;
         let slice = column.get_slice::<T>()?;
@@ -581,8 +586,8 @@ impl Archetype {
     ///
     /// # Errors
     ///
-    /// - If `self` doesn't store components of type `T`.
-    /// - If column storing `T` components is not writable.
+    /// - [`ArchetypeError::TypeNotFound`] if `self` does not store components of type `T`.
+    /// - [`ArchetypeError::ArchetypeColumnNotWritable`] if the `T` column is not writable.
     pub fn get_mut<T: Component>(&self) -> Result<RawMutData<T>, ArchetypeError> {
         let column = self.get_column::<T>().ok_or(ArchetypeError::TypeNotFound)?;
         let slice = column.get_mut_slice::<T>()?;
@@ -590,9 +595,6 @@ impl Archetype {
             ArchetypeColumnAccess::None;
         Ok((slice, column.borrow.clone(), slice.len()))
     }
-
-    /// Gets the number of entities stored in `self`.
-    pub fn len(&self) -> usize { self.bundle_count }
 }
 
 multiple_tuples!(impl_spawn, 16);

@@ -22,4 +22,3 @@ shaderc = "0.10.1"
 
 parsec_engine = { path = "parsec_engine", version = "0.1.0" }
 parsec_engine_macros = { path = "parsec_engine_macros", version = "0.1.0" }
-parsec_engine_vulkan = { path = "parsec_engine_vulkan", version = "0.1.0" }

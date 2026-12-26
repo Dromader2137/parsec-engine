@@ -56,8 +56,7 @@ impl Pipeline {
     ///
     /// # Errors
     ///
-    /// Returns [`PipelineError::Backend`] if the backend fails to delete the
-    /// pipeline.
+    /// - Returns [`PipelineError::Backend`] if the backend fails to delete the pipeline.
     pub fn destroy(self, backend: &mut ActiveGraphicsBackend) -> Result<(), PipelineError> {
         Ok(backend.delete_pipeline(self)?)
     }
@@ -139,10 +138,10 @@ impl PipelineBuilder {
     ///
     /// # Errors
     ///
-    /// Returns [`PipelineError::VertexShaderNotSet`] if no vertex shader was set,
-    /// [`PipelineError::FragmentShaderNotSet`] if no fragment shader was set,
-    /// [`PipelineError::RenderpassNotSet`] if no renderpass was set, or
-    /// [`PipelineError::Backend`] if the backend fails to create the pipeline.
+    /// - Returns [`PipelineError::VertexShaderNotSet`] if no vertex shader was set.
+    /// - Returns [`PipelineError::FragmentShaderNotSet`] if no fragment shader was set.
+    /// - Returns [`PipelineError::RenderpassNotSet`] if no renderpass was set.
+    /// - Returns [`PipelineError::Backend`] if the backend fails to create the pipeline.
     pub fn build(self, backend: &mut ActiveGraphicsBackend) -> Result<Pipeline, PipelineError> {
         let vs = self.vertex_shader.ok_or(PipelineError::VertexShaderNotSet)?;
         let fs = self.fragment_shader.ok_or(PipelineError::FragmentShaderNotSet)?;
@@ -174,8 +173,8 @@ impl PipelineResourceLayoutHandle {
     ///
     /// # Errors
     ///
-    /// Returns [`PipelineError::Backend`] if the backend fails to create the
-    /// pipeline resource.
+    /// - Returns [`PipelineError::Backend`] if the backend fails to create the pipeline
+    ///   resource.
     pub fn create_resource(
         &self,
         backend: &mut ActiveGraphicsBackend,
@@ -208,8 +207,8 @@ impl PipelineResourceLayout {
     ///
     /// # Errors
     ///
-    /// Returns [`PipelineError::Backend`] if the backend fails to delete the
-    /// pipeline resource layout.
+    /// - Returns [`PipelineError::Backend`] if the backend fails to delete the pipeline
+    ///   resource layout.
     pub fn destroy(self, backend: &mut ActiveGraphicsBackend) -> Result<(), PipelineError> {
         Ok(backend.delete_pipeline_resource_layout(self)?)
     }
@@ -221,8 +220,8 @@ impl PipelineResourceLayout {
     ///
     /// # Errors
     ///
-    /// Returns [`PipelineError::Backend`] if the backend fails to create the
-    /// pipeline resource.
+    /// - Returns [`PipelineError::Backend`] if the backend fails to create the pipeline
+    ///   resource.
     pub fn create_resource(
         &self,
         backend: &mut ActiveGraphicsBackend,
@@ -260,8 +259,8 @@ impl PipelineResourceLayoutBuilder {
     ///
     /// # Errors
     ///
-    /// Returns [`PipelineError::Backend`] if the backend fails to create the
-    /// pipeline resource layout.
+    /// - Returns [`PipelineError::Backend`] if the backend fails to create the pipeline
+    ///   resource layout.
     pub fn build(
         self,
         backend: &mut ActiveGraphicsBackend,
@@ -305,8 +304,8 @@ impl PipelineResource {
     ///
     /// # Errors
     ///
-    /// Returns [`PipelineError::Backend`] if the backend fails to delete the
-    /// pipeline resource.
+    /// - Returns [`PipelineError::Backend`] if the backend fails to delete the pipeline
+    ///   resource.
     pub fn destroy(self, backend: &mut ActiveGraphicsBackend) -> Result<(), PipelineError> {
         Ok(backend.delete_pipeline_resource(self)?)
     }
@@ -315,8 +314,7 @@ impl PipelineResource {
     ///
     /// # Errors
     ///
-    /// Returns [`PipelineError::Backend`] if the backend fails to bind the
-    /// buffer.
+    /// - Returns [`PipelineError::Backend`] if the backend fails to bind the buffer.
     pub fn bind_buffer(
         &self,
         backend: &mut ActiveGraphicsBackend,
@@ -330,8 +328,7 @@ impl PipelineResource {
     ///
     /// # Errors
     ///
-    /// Returns [`PipelineError::Backend`] if the backend fails to bind the
-    /// sampler.
+    /// - Returns [`PipelineError::Backend`] if the backend fails to bind the sampler.
     pub fn bind_sampler(
         &self,
         backend: &mut ActiveGraphicsBackend,

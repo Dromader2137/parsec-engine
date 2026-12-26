@@ -64,9 +64,15 @@ impl<'a> IntegratedImageBuilder<'a> {
     ///
     /// # Errors
     ///
-    /// Returns [`IntegratedImageError::Image`] if the backend fails to create
-    /// the image or its view, or [`IntegratedImageError::Sampler`] if the
-    /// backend fails to create the sampler.
+    /// - [`IntegratedImageError::Image`] wrapping [`ImageError::Backend`] and the underlying
+    ///   [`BackendError`](crate::graphics::backend::BackendError) if the backend fails to create
+    ///   the image.
+    /// - [`IntegratedImageError::Image`] wrapping [`ImageError::Backend`] and the underlying
+    ///   [`BackendError`](crate::graphics::backend::BackendError) if the backend fails to create
+    ///   the image view.
+    /// - [`IntegratedImageError::Sampler`] wrapping [`SamplerError::Backend`] and the underlying
+    ///   [`BackendError`](crate::graphics::backend::BackendError) if the backend fails to create
+    ///   the sampler.
     pub fn build(
         self,
         backend: &mut ActiveGraphicsBackend,
@@ -97,9 +103,15 @@ impl IntegratedImage {
     ///
     /// # Errors
     ///
-    /// Returns [`IntegratedImageError::Image`] if the backend fails to delete
-    /// the image or its view, or [`IntegratedImageError::Sampler`] if the
-    /// backend fails to delete the sampler.
+    /// - [`IntegratedImageError::Image`] wrapping [`ImageError::Backend`] and the underlying
+    ///   [`BackendError`](crate::graphics::backend::BackendError) if the backend fails to delete
+    ///   the image.
+    /// - [`IntegratedImageError::Image`] wrapping [`ImageError::Backend`] and the underlying
+    ///   [`BackendError`](crate::graphics::backend::BackendError) if the backend fails to delete
+    ///   the image view.
+    /// - [`IntegratedImageError::Sampler`] wrapping [`SamplerError::Backend`] and the underlying
+    ///   [`BackendError`](crate::graphics::backend::BackendError) if the backend fails to delete
+    ///   the sampler.
     pub fn destroy(self, backend: &mut ActiveGraphicsBackend) -> Result<(), IntegratedImageError> {
         self.image.destroy(backend)?;
         self.view.destroy(backend)?;

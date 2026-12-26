@@ -35,7 +35,7 @@ impl Keys {
         Keys { pressed: HashSet::new(), down: HashSet::new(), up: HashSet::new() }
     }
 
-    /// Takes an [InputEvent] and updated `self` accordingly.
+    /// Takes an [KeyboardInputEvent] and updated `self` accordingly.
     pub(crate) fn process_input_event(&mut self, event: KeyboardInputEvent) {
         match event.state {
             KeyState::Pressed => self.press(event.key),

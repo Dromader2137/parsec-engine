@@ -59,7 +59,8 @@ impl Buffer {
     ///
     /// # Errors
     ///
-    /// Returns the backend error if the buffer cannot be deleted.
+    /// - [`BufferError::Backend`]: returned when the backend fails to delete the
+    ///   buffer, wrapping the underlying [`BackendError`].
     pub fn destroy(self, backend: &mut ActiveGraphicsBackend) -> Result<(), BufferError> {
         Ok(backend.delete_buffer(self)?)
     }
@@ -140,8 +141,10 @@ impl<'a> BufferBuilder<'a> {
     ///
     /// # Errors
     ///
-    /// Returns [`BufferError::NoBufferData`] if no data was provided via
-    /// [`data`](Self::data), or a backend error if buffer creation fails.
+    /// - [`BufferError::NoBufferData`]: returned when no data was provided via
+    ///   [`data`](Self::data).
+    /// - [`BufferError::Backend`]: returned when the backend fails to create the
+    ///   buffer, wrapping the underlying [`BackendError`].
     pub fn build(self, backend: &mut ActiveGraphicsBackend) -> Result<Buffer, BufferError> {
         let data = self.data.ok_or(BufferError::NoBufferData)?;
         let handle = backend.create_buffer(data, self.usage)?;

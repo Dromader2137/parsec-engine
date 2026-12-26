@@ -75,8 +75,8 @@ impl Image {
     ///
     /// # Errors
     ///
-    /// Returns [`ImageError::Backend`] if the backend fails to create the image
-    /// view.
+    /// - [`ImageError::Backend`] if the backend fails to create the image view,
+    ///   wrapping the underlying [`BackendError`].
     pub fn create_view(
         &self,
         backend: &mut ActiveGraphicsBackend,
@@ -92,8 +92,8 @@ impl Image {
     ///
     /// # Errors
     ///
-    /// Returns [`ImageError::Backend`] if the backend fails to copy the buffer
-    /// contents into the image.
+    /// - [`ImageError::Backend`] if the backend fails to copy the buffer
+    ///   contents into the image, wrapping the underlying [`BackendError`].
     pub fn load_from_buffer(
         &self,
         backend: &mut ActiveGraphicsBackend,
@@ -108,8 +108,8 @@ impl Image {
     ///
     /// # Errors
     ///
-    /// Returns [`ImageError::Backend`] if the backend fails to delete the
-    /// image.
+    /// - [`ImageError::Backend`] if the backend fails to delete the image,
+    ///   wrapping the underlying [`BackendError`].
     pub fn destroy(self, backend: &mut ActiveGraphicsBackend) -> Result<(), ImageError> {
         Ok(backend.delete_image(self)?)
     }
@@ -133,8 +133,8 @@ impl ImageView {
     ///
     /// # Errors
     ///
-    /// Returns [`ImageError::Backend`] if the backend fails to delete the image
-    /// view.
+    /// - [`ImageError::Backend`] if the backend fails to delete the image view,
+    ///   wrapping the underlying [`BackendError`].
     pub fn destroy(self, backend: &mut ActiveGraphicsBackend) -> Result<(), ImageError> {
         Ok(backend.delete_image_view(self)?)
     }
@@ -262,8 +262,9 @@ impl<'a> ImageBuilder<'a> {
     ///
     /// # Errors
     ///
-    /// Returns [`ImageError::InvalidImageSize`] if no valid size was set, or
-    /// [`ImageError::Backend`] if the backend fails to create the image.
+    /// - [`ImageError::InvalidImageSize`] if no size was set.
+    /// - [`ImageError::Backend`] if the backend fails to create the image,
+    ///   wrapping the underlying [`BackendError`].
     pub fn build(self, backend: &mut ActiveGraphicsBackend) -> Result<Image, ImageError> {
         let size = self.size.ok_or(ImageError::InvalidImageSize)?;
         let handle = backend.create_image(size.get_size(), self.format, self.aspect, self.usage)?;
@@ -294,8 +295,9 @@ impl ImageViewBuilder {
     ///
     /// # Errors
     ///
-    /// Returns [`ImageError::ImageNotFound`] if no image was set, or
-    /// [`ImageError::Backend`] if the backend fails to create the image view.
+    /// - [`ImageError::ImageNotFound`] if no image was set.
+    /// - [`ImageError::Backend`] if the backend fails to create the image view,
+    ///   wrapping the underlying [`BackendError`].
     pub fn build(self, backend: &mut ActiveGraphicsBackend) -> Result<ImageView, ImageError> {
         let image = self.image.ok_or(ImageError::ImageNotFound)?;
         let handle = backend.create_image_view(image)?;
@@ -333,8 +335,7 @@ impl ImageSize {
     ///
     /// # Errors
     ///
-    /// Returns [`ImageError::InvalidImageSize`] if `size.x` or `size.y` is
-    /// zero.
+    /// - [`ImageError::InvalidImageSize`] if `size.x` or `size.y` is zero.
     pub fn new(size: Vec2u) -> Result<ImageSize, ImageError> {
         if size.x == 0 || size.y == 0 {
             return Err(ImageError::InvalidImageSize);

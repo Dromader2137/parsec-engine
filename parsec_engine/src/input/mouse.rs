@@ -99,7 +99,7 @@ impl Mouse {
         }
     }
 
-    /// Takes an [InputEvent] and updated `self` accordingly.
+    /// Takes an [MouseButtonEvent] and updated `self` accordingly.
     pub(super) fn process_button_event(&mut self, event: MouseButtonEvent) {
         match event.state {
             MouseButtonState::Pressed => self.press(event.button),

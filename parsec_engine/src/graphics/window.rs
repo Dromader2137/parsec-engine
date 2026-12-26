@@ -40,8 +40,8 @@ impl Window {
     ///
     /// # Errors
     ///
-    /// Returns [`WindowError::CreationError`] if the event loop's window
-    /// backend fails to create the window.
+    /// - [`WindowError::CreationError`] if the event loop's window backend fails
+    ///   to create the window.
     pub fn new(
         event_loop: &winit::event_loop::ActiveEventLoop,
         name: &str,
@@ -106,8 +106,8 @@ impl Window {
     ///
     /// # Errors
     ///
-    /// Returns [`WindowError::SetCursorModeError`] if the windowing backend
-    /// rejects the new cursor grab mode.
+    /// - [`WindowError::SetCursorModeError`] if the windowing backend rejects the
+    ///   new cursor grab mode.
     pub fn toggle_cursor_lock(&mut self) -> Result<(), WindowError> {
         let new_mode = match self.cursor_mode {
             winit::window::CursorGrabMode::None => winit::window::CursorGrabMode::Locked,
@@ -124,8 +124,8 @@ impl Window {
     ///
     /// # Errors
     ///
-    /// Returns [`WindowError::SetCursorPositionError`] if the windowing
-    /// backend cannot set the cursor position.
+    /// - [`WindowError::SetCursorPositionError`] if the windowing backend cannot
+    ///   set the cursor position.
     pub fn set_cursor_position(&self, position: Vec2f) -> Result<(), WindowError> {
         self.window
             .set_cursor_position(winit::dpi::LogicalPosition::new(position.x, position.y))
@@ -136,8 +136,8 @@ impl Window {
     ///
     /// # Errors
     ///
-    /// Returns [`winit::raw_window_handle::HandleError`] if the underlying
-    /// windowing backend cannot provide a display handle.
+    /// - [`winit::raw_window_handle::HandleError`] if the underlying windowing
+    ///   backend cannot provide a display handle.
     pub fn raw_display_handle(
         &self,
     ) -> Result<winit::raw_window_handle::DisplayHandle<'_>, winit::raw_window_handle::HandleError>
@@ -149,8 +149,8 @@ impl Window {
     ///
     /// # Errors
     ///
-    /// Returns [`winit::raw_window_handle::HandleError`] if the underlying
-    /// windowing backend cannot provide a window handle.
+    /// - [`winit::raw_window_handle::HandleError`] if the underlying windowing
+    ///   backend cannot provide a window handle.
     pub fn raw_window_handle(
         &self,
     ) -> Result<winit::raw_window_handle::WindowHandle<'_>, winit::raw_window_handle::HandleError>

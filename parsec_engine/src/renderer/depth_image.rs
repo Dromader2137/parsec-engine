@@ -38,8 +38,8 @@ impl DepthImage {
     ///
     /// # Errors
     ///
-    /// Returns an [`ImageError`] if creating the depth image or its image view
-    /// through the graphics backend fails.
+    /// - [`ImageError::Backend`] if the backend fails to create the depth image.
+    /// - [`ImageError::Backend`] if the backend fails to create the image view.
     pub fn new(
         backend: &mut ActiveGraphicsBackend,
         size: ImageSize,
@@ -56,8 +56,10 @@ impl DepthImage {
     ///
     /// # Errors
     ///
-    /// Returns an [`ImageError`] if creating the new depth image or its image
-    /// view fails, or if destroying the previous image view or image fails.
+    /// - [`ImageError::Backend`] if the backend fails to create the new depth image.
+    /// - [`ImageError::Backend`] if the backend fails to create the new image view.
+    /// - [`ImageError::Backend`] if the backend fails to destroy the previous image view.
+    /// - [`ImageError::Backend`] if the backend fails to destroy the previous image.
     pub fn recreate(
         &mut self,
         backend: &mut ActiveGraphicsBackend,

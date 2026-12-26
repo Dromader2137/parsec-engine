@@ -97,8 +97,8 @@ pub trait System: Send + Sync + 'static {
     ///
     /// # Errors
     ///
-    /// Returns a [`SystemError`] if the underlying system logic fails while
-    /// processing the context.
+    /// - [`SystemError`] if the system logic fails while processing the context,
+    ///   wrapping the underlying error cause.
     fn run<'a>(&mut self, ctx: Ctx<'a>) -> Result<(), SystemError>;
 }
 

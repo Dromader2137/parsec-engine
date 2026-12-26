@@ -1,7 +1,7 @@
 //! Thread-safe sequential ID generation.
 //!
-//! Provides [`IdCounter`], an atomic counter yielding monotonically increasing
-//! [`IdType`] values, and the [`create_counter!`] macro for declaring static
+//! Provides [`IdCounter`], an atomic counter yielding increasing
+//! [`IdType`] values, and the create_counter! macro for declaring static
 //! counters.
 
 use std::sync::atomic::{AtomicU32, Ordering};

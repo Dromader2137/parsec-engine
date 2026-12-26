@@ -34,8 +34,10 @@ impl RendererFrameSync {
     ///
     /// # Errors
     ///
-    /// Returns a [`BackendError`] if the backend fails to create the
-    /// command buffer fence or the image available semaphore.
+    /// - [`BackendError`] if the backend fails to create the command buffer
+    ///   fence.
+    /// - [`BackendError`] if the backend fails to create the image available
+    ///   semaphore.
     pub fn new(backend: &mut ActiveGraphicsBackend) -> Result<RendererFrameSync, BackendError> {
         Ok(RendererFrameSync {
             command_buffer_fence: backend.create_gpu_to_cpu_fence(true)?,
@@ -49,8 +51,8 @@ impl RendererImageSync {
     ///
     /// # Errors
     ///
-    /// Returns a [`BackendError`] if the backend fails to create the rendering
-    /// complete semaphore.
+    /// - [`BackendError`] if the backend fails to create the rendering complete
+    ///   semaphore.
     pub fn new(backend: &mut ActiveGraphicsBackend) -> Result<RendererImageSync, BackendError> {
         Ok(RendererImageSync { rendering_complete_semaphore: backend.create_gpu_to_gpu_fence()? })
     }

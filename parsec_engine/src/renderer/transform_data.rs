@@ -11,7 +11,7 @@ use std::collections::HashMap;
 use crate::{
     create_counter,
     ctx::Ctx,
-    ecs::world::fetch::Mut,
+    ecs::world::query::Mut,
     error::SystemError,
     graphics::{
         ActiveGraphicsBackend,
@@ -69,9 +69,13 @@ impl TransformData {
     ///
     /// # Errors
     ///
-    /// Returns a [`RendererError`] if creating any uniform buffer, pipeline
-    /// resource layout, or pipeline resource fails, or if binding a buffer to
-    /// the model or look-at resource fails.
+    /// - [`RendererError::Buffer`] wrapping
+    ///   [`BufferError::Backend`](crate::graphics::buffer::BufferError::Backend) if creating the
+    ///   translation, scale, rotation, or look-at uniform buffer fails.
+    /// - [`RendererError::Pipeline`] wrapping
+    ///   [`PipelineError::Backend`](crate::graphics::pipeline::PipelineError::Backend) if creating
+    ///   the model or look-at pipeline resource layout or pipeline resource, or binding a buffer
+    ///   to either resource, fails.
     pub fn new(
         backend: &mut ActiveGraphicsBackend,
         position: Vec3f,
@@ -172,8 +176,12 @@ impl TransformData {
     ///
     /// # Errors
     ///
-    /// Returns a [`RendererError`] if destroying any buffer, pipeline resource,
-    /// or pipeline resource layout fails.
+    /// - [`RendererError::Buffer`] wrapping
+    ///   [`BufferError::Backend`](crate::graphics::buffer::BufferError::Backend) if destroying any
+    ///   of the transform's uniform buffers fails.
+    /// - [`RendererError::Pipeline`] wrapping
+    ///   [`PipelineError::Backend`](crate::graphics::pipeline::PipelineError::Backend) if
+    ///   destroying the model or look-at pipeline resource or pipeline resource layout fails.
     pub fn destroy(self, backend: &mut ActiveGraphicsBackend) -> Result<(), RendererError> {
         self.translation_buffer.destroy(backend)?;
         self.scale_buffer.destroy(backend)?;
@@ -196,9 +204,13 @@ impl Identifiable for TransformData {
 ///
 /// # Errors
 ///
-/// Returns a [`SystemError`] if accessing the graphics backend, transform data
-/// store, or transform data manager resource fails, if querying transform
-/// components fails, or if creating transform data fails.
+/// - [`SystemError`] wrapping [`RendererError::ResourceNotFound`] if accessing the graphics
+///   backend, transform data store, or transform data manager resource fails because it is
+///   missing or already borrowed.
+/// - [`SystemError`] wrapping [`RendererError::World`] if querying transform components fails.
+/// - [`SystemError`] wrapping [`RendererError::Buffer`] if creating a uniform buffer fails.
+/// - [`SystemError`] wrapping [`RendererError::Pipeline`] if creating a pipeline resource layout
+///   or pipeline resource, or binding a buffer, fails.
 pub fn add_transform_data(ctx: Ctx) -> Result<(), SystemError> {
     let mut backend = get_resource_mut::<ActiveGraphicsBackend>(ctx.resources)?;
     let mut transforms_data = get_resource_mut::<IdStore<TransformData>>(ctx.resources)?;
@@ -227,10 +239,13 @@ pub fn add_transform_data(ctx: Ctx) -> Result<(), SystemError> {
 ///
 /// # Errors
 ///
-/// Returns a [`SystemError`] if accessing the graphics backend, transform data
-/// store, or transform data manager resource fails, if querying transform
-/// components fails, if a referenced transform data ID is missing, or if
-/// updating a GPU buffer fails.
+/// - [`SystemError`] wrapping [`RendererError::ResourceNotFound`] if accessing the graphics
+///   backend, transform data store, or transform data manager resource fails because it is
+///   missing or already borrowed.
+/// - [`SystemError`] wrapping [`RendererError::World`] if querying transform components fails.
+/// - [`SystemError`] wrapping [`RendererError::TransformDataNotFound`] if a transform's mapped
+///   transform data ID is not found in the transform data store.
+/// - [`SystemError`] wrapping [`RendererError::Backend`] if updating any uniform buffer fails.
 pub fn update_transform_data(ctx: Ctx) -> Result<(), SystemError> {
     let mut backend = get_resource_mut::<ActiveGraphicsBackend>(ctx.resources)?;
     let mut transforms_data = get_resource_mut::<IdStore<TransformData>>(ctx.resources)?;

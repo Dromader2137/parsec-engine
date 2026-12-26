@@ -1,8 +1,7 @@
 //! Smart pointers providing shared and exclusive access to ECS resources.
 //!
-//! [`Resource`] and [`ResourceMut`] dereference to a borrowed resource value while
-//! tracking access through [`BorrowingStats`], rejecting conflicting borrows and
-//! releasing them on drop.
+//! [`Resource`] and [`ResourceMut`] dereference to a borrowed resource value, 
+//! rejecting conflicting borrows and releasing them on drop.
 
 use std::{
     marker::PhantomData,

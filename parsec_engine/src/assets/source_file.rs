@@ -37,12 +37,16 @@ impl<'a> AssetExtractContext<'a> {
     ///
     /// # Errors
     ///
-    /// Returns [`AssetCookError::TypeMismatch`] if `T`'s asset type does not
-    /// match this context's asset type. Returns [`AssetCookError::IO`] if the
-    /// source file metadata cannot be read. Returns [`AssetCookError::Time`] if
-    /// the file's modification time is before the Unix epoch. Returns
-    /// [`AssetCookError::Other`] if [`Asset::cook`] fails, and
-    /// [`AssetCookError::Parse`] if serializing the cooked asset bundle fails.
+    /// - [`AssetCookError::TypeMismatch`] if `T::ASSET_TYPE` does not match
+    ///   this context's asset type.
+    /// - [`AssetCookError::IO`] if reading the source file's metadata or
+    ///   modification time fails, wrapping [`std::io::Error`].
+    /// - [`AssetCookError::Time`] if the source file's modification time is
+    ///   before the Unix epoch, wrapping [`std::time::SystemTimeError`].
+    /// - [`AssetCookError::Other`] if [`Asset::cook`] fails, wrapping the
+    ///   boxed underlying error.
+    /// - [`AssetCookError::Parse`] if serializing the cooked asset bundle with
+    ///   `postcard` fails, wrapping [`postcard::Error`].
     pub fn cook_asset<T: Asset>(
         self,
         input: T::Input,
@@ -71,9 +75,18 @@ pub trait AssetSourceFileHandler {
     ///
     /// # Errors
     ///
-    /// Returns an [`AssetCookError`] if the subresource cannot be found or is
-    /// invalid, if reading or parsing the source file fails, if the source
-    /// file's extension or asset type does not match, or if cooking the asset
-    /// fails.
+    /// - [`AssetCookError::SubresourceNotFound`] if the requested subresource
+    ///   cannot be found or is invalid.
+    /// - [`AssetCookError::IO`] if reading the source file fails or cooking
+    ///   fails to read the source file's metadata or modification time,
+    ///   wrapping [`std::io::Error`].
+    /// - [`AssetCookError::Other`] if parsing the source file or calling
+    ///   [`Asset::cook`] fails, wrapping the boxed underlying error.
+    /// - [`AssetCookError::TypeMismatch`] if the extracted asset's type does
+    ///   not match this context's asset type.
+    /// - [`AssetCookError::Time`] if the source file's modification time is
+    ///   before the Unix epoch, wrapping [`std::time::SystemTimeError`].
+    /// - [`AssetCookError::Parse`] if serializing the cooked asset bundle
+    ///   fails, wrapping [`postcard::Error`].
     fn extract_asset(ctx: AssetExtractContext) -> Result<UsedAssetExtractContext, AssetCookError>;
 }

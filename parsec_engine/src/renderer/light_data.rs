@@ -67,9 +67,18 @@ impl RendererLights {
     ///
     /// # Errors
     ///
-    /// Returns [`RendererError::Buffer`] if the storage buffer cannot be
-    /// created, or [`RendererError::Pipeline`] if the resource layout,
-    /// resource creation, or buffer binding fails on the backend.
+    /// - [`RendererError::Buffer`] wrapping
+    ///   [`BufferError::Backend`](crate::graphics::buffer::BufferError::Backend) if the backend
+    ///   fails to create the storage buffer.
+    /// - [`RendererError::Pipeline`] wrapping
+    ///   [`PipelineError::Backend`](crate::graphics::pipeline::PipelineError::Backend) if the
+    ///   backend fails to create the resource layout.
+    /// - [`RendererError::Pipeline`] wrapping
+    ///   [`PipelineError::Backend`](crate::graphics::pipeline::PipelineError::Backend) if the
+    ///   backend fails to create the pipeline resource.
+    /// - [`RendererError::Pipeline`] wrapping
+    ///   [`PipelineError::Backend`](crate::graphics::pipeline::PipelineError::Backend) if the
+    ///   backend fails to bind the storage buffer to the pipeline resource.
     pub fn new(backend: &mut ActiveGraphicsBackend) -> Result<RendererLights, RendererError> {
         let data = RendererLightsData {
             light_count: 0,
@@ -142,8 +151,7 @@ impl RendererLights {
     ///
     /// # Errors
     ///
-    /// Returns [`RendererError::Buffer`] if the backend fails to update the
-    /// storage buffer.
+    /// - [`RendererError::Backend`] if the backend fails to update the storage buffer.
     pub fn update_buffer(&self, backend: &mut ActiveGraphicsBackend) -> Result<(), RendererError> {
         backend
             .update_buffer(self.data_buffer.handle(), BufferContent::from_slice(&[self.data]))?;
@@ -154,9 +162,15 @@ impl RendererLights {
     ///
     /// # Errors
     ///
-    /// Returns [`RendererError::Pipeline`] if the backend fails to delete the
-    /// pipeline resource or resource layout, or [`RendererError::Buffer`] if
-    /// the backend fails to delete the storage buffer.
+    /// - [`RendererError::Pipeline`] wrapping
+    ///   [`PipelineError::Backend`](crate::graphics::pipeline::PipelineError::Backend) if the
+    ///   backend fails to delete the pipeline resource.
+    /// - [`RendererError::Pipeline`] wrapping
+    ///   [`PipelineError::Backend`](crate::graphics::pipeline::PipelineError::Backend) if the
+    ///   backend fails to delete the resource layout.
+    /// - [`RendererError::Buffer`] wrapping
+    ///   [`BufferError::Backend`](crate::graphics::buffer::BufferError::Backend) if the backend
+    ///   fails to delete the storage buffer.
     pub fn destroy(self, backend: &mut ActiveGraphicsBackend) -> Result<(), RendererError> {
         self.resource.destroy(backend)?;
         self.resource_layout.destroy(backend)?;
@@ -172,10 +186,14 @@ impl RendererLights {
 ///
 /// # Errors
 ///
-/// Returns [`SystemError`] wrapping [`RendererError::ResourceNotFound`] if the
-/// graphics backend or [`RendererLights`] resource is missing or already
-/// borrowed, [`RendererError::World`] if the entity query fails, or
-/// [`RendererError::Buffer`] if the storage buffer update fails.
+/// - [`SystemError`] wrapping [`RendererError::ResourceNotFound`] if the
+///   `ActiveGraphicsBackend` resource is missing or already borrowed.
+/// - [`SystemError`] wrapping [`RendererError::ResourceNotFound`] if the
+///   [`RendererLights`] resource is missing or already borrowed.
+/// - [`SystemError`] wrapping [`RendererError::World`] if querying `(Light, Transform)`
+///   entities fails with [`WorldError::Query`](crate::ecs::world::WorldError::Query).
+/// - [`SystemError`] wrapping [`RendererError::Backend`] if the backend fails to
+///   update the storage buffer.
 ///
 /// # Panics
 ///

@@ -13,17 +13,19 @@ pub trait Spawn: Send + Sync + 'static {
     ///
     /// # Errors
     ///
-    /// - If the bundle contains multiple components of the same type, such as
-    ///   when [`ArchetypeId::new`] rejects duplicate type ids.
+    /// - [`ArchetypeError::BundleCannotContainManyValuesOfTheSameType`] if
+    ///   [`ArchetypeId::new`] rejects duplicate component type ids within a bundle.
+    /// - [`ArchetypeError::BundleCannotContainManyValuesOfTheSameTypeMerge`] if
+    ///   merging the archetype ids of a tuple's components finds duplicate component types.
     fn archetype_id(&self) -> Result<ArchetypeId, ArchetypeError>;
     /// Adds this bundle's components to the given [`Archetype`].
     ///
     /// # Errors
     ///
-    /// - If `archetype` does not contain a column for a component in this
-    ///   bundle.
-    /// - If the column for a component in this bundle is not writable because it
-    ///   is currently borrowed.
+    /// - [`ArchetypeError::TypeNotFound`] if `archetype` does not contain a column for one of
+    ///   the components.
+    /// - [`ArchetypeError::ArchetypeColumnNotWritable`] if the column for a component is
+    ///   currently borrowed and cannot be written to.
     fn spawn(&self, archetype: &mut Archetype) -> Result<(), ArchetypeError>;
 }
 

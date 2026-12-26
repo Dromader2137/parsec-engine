@@ -1,6 +1,6 @@
 //! Module responsible for timing.
 
-use std::time::{SystemTime, SystemTimeError};
+use std::time::SystemTime;
 
 use crate::{
     ctx::Ctx,
@@ -17,7 +17,7 @@ pub enum TimeError {
     TimeNotFound,
     /// A system time operation failed.
     #[error(transparent)]
-    SystemTime(#[from] SystemTimeError),
+    SystemTime(#[from] std::time::SystemTimeError),
 }
 
 /// Stores timing information like delta_time and current_time.
@@ -48,16 +48,16 @@ impl Time {
     /// Gets application start time.
     pub fn start_time(&self) -> SystemTime { self.start_time }
 
-    /// Gets current frame time. May differ slightly from [`SystemTime::now()`].
+    /// Gets current frame time. May differ slightly from [`SystemTime::now()`] if frames takes a
+    /// long time to process.
     pub fn current_time(&self) -> SystemTime { self.current_time }
 
     /// Gets the time elapsed since application start, in seconds.
-    ///
-    /// # Errors
-    ///
-    /// Returns a [`SystemTimeError`] if the current time precedes the start time.
-    pub fn elapsed_time(&self) -> Result<f64, SystemTimeError> {
-        self.current_time.duration_since(self.start_time).map(|x| x.as_millis() as f64 / 1000.0)
+    pub fn elapsed_time(&self) -> f64 {
+        self.current_time
+            .duration_since(self.start_time)
+            .map(|x| x.as_millis() as f64 / 1000.0)
+            .unwrap_or(0.0)
     }
 }
 

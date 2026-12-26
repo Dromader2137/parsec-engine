@@ -1,9 +1,4 @@
 //! Material rendering data: GPU pipeline bases and per-material resource bindings.
-//!
-//! [`MaterialBase`] owns the compiled graphics pipeline and resource layouts shared by
-//! materials, while [`MaterialData`] stores a material's identity and ordered bindings to
-//! renderer resources such as camera, transform, light, and shadow data. Binding a material
-//! records the pipeline and resource-binding commands on a command list for a draw call.
 
 use crate::{
     create_counter,
@@ -25,7 +20,6 @@ use crate::{
     utils::{IdType, identifiable::Identifiable},
 };
 
-/// Shared GPU pipeline and resource layouts for a material.
 pub(crate) struct MaterialBase {
     material_base_id: IdType,
     pipeline: Pipeline,
@@ -79,7 +73,6 @@ impl Identifiable for MaterialBase {
     fn id(&self) -> IdType { self.id() }
 }
 
-/// A resource slot bound to a material pipeline, either a built-in renderer resource or a generic handle.
 pub(crate) enum MaterialPipelineBinding {
     Model,
     View,
@@ -89,7 +82,6 @@ pub(crate) enum MaterialPipelineBinding {
     Generic(PipelineResourceHandle),
 }
 
-/// A material instance referencing a [`MaterialBase`] and its resource bindings.
 pub(crate) struct MaterialData {
     material_id: IdType,
     material_base_id: IdType,

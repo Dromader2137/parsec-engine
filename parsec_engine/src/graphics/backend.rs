@@ -51,8 +51,12 @@ pub trait GraphicsBackend: Send + Sync + 'static {
     ///
     /// # Errors
     ///
-    /// Returns an error if the backend instance, physical device, surface,
-    /// device, queues, or swapchain cannot be created.
+    /// - [`BackendError`] if the backend instance cannot be created.
+    /// - [`BackendError`] if the physical device cannot be created.
+    /// - [`BackendError`] if the surface cannot be created.
+    /// - [`BackendError`] if the device cannot be created.
+    /// - [`BackendError`] if the queues cannot be created.
+    /// - [`BackendError`] if the swapchain cannot be created.
     fn init(window: &Window) -> Result<Self, BackendError>
     where
         Self: Sized;
@@ -66,8 +70,9 @@ pub trait GraphicsBackend: Send + Sync + 'static {
     ///
     /// # Errors
     ///
-    /// Returns an error if backend memory allocation, buffer creation, or the
-    /// transfer of initial data fails.
+    /// - [`BackendError`] if backend memory allocation fails.
+    /// - [`BackendError`] if buffer creation fails.
+    /// - [`BackendError`] if transferring the initial data fails.
     fn create_buffer(
         &mut self,
         data: BufferContent<'_>,
@@ -77,8 +82,9 @@ pub trait GraphicsBackend: Send + Sync + 'static {
     ///
     /// # Errors
     ///
-    /// Returns an error if `buffer` is unknown or if updating its memory or
-    /// uploading the new contents fails.
+    /// - [`BackendError`] if `buffer` is unknown.
+    /// - [`BackendError`] if updating the buffer memory fails.
+    /// - [`BackendError`] if uploading the new contents fails.
     fn update_buffer(
         &mut self,
         buffer: BufferHandle,
@@ -88,15 +94,16 @@ pub trait GraphicsBackend: Send + Sync + 'static {
     ///
     /// # Errors
     ///
-    /// Returns an error if `buffer` is not found or cannot be destroyed.
+    /// - [`BackendError`] if `buffer` is not found.
+    /// - [`BackendError`] if `buffer` cannot be destroyed.
     fn delete_buffer(&mut self, buffer: Buffer) -> Result<(), BackendError>;
 
     /// Creates a shader module from SPIR-V code for the given stage.
     ///
     /// # Errors
     ///
-    /// Returns an error if the shader code is invalid or shader module creation
-    /// fails in the backend.
+    /// - [`BackendError`] if the shader code is invalid.
+    /// - [`BackendError`] if shader module creation fails in the backend.
     fn create_shader(
         &mut self,
         code: &[u32],
@@ -106,14 +113,15 @@ pub trait GraphicsBackend: Send + Sync + 'static {
     ///
     /// # Errors
     ///
-    /// Returns an error if `shader` is not found or cannot be destroyed.
+    /// - [`BackendError`] if `shader` is not found.
+    /// - [`BackendError`] if `shader` cannot be destroyed.
     fn delete_shader(&mut self, shader: ShaderModule) -> Result<(), BackendError>;
 
     /// Creates a render pass from the given attachment descriptions.
     ///
     /// # Errors
     ///
-    /// Returns an error if render pass creation fails in the backend.
+    /// - [`BackendError`] if render pass creation fails in the backend.
     fn create_renderpass(
         &mut self,
         attachments: &[RenderpassAttachment],
@@ -122,7 +130,8 @@ pub trait GraphicsBackend: Send + Sync + 'static {
     ///
     /// # Errors
     ///
-    /// Returns an error if `renderpass` is not found or cannot be destroyed.
+    /// - [`BackendError`] if `renderpass` is not found.
+    /// - [`BackendError`] if `renderpass` cannot be destroyed.
     fn delete_renderpass(&mut self, renderpass: Renderpass) -> Result<(), BackendError>;
 
     // Pipeline
@@ -132,9 +141,11 @@ pub trait GraphicsBackend: Send + Sync + 'static {
     ///
     /// # Errors
     ///
-    /// Returns an error if the vertex shader, fragment shader, render pass, or
-    /// any binding layout is not found, or if pipeline creation fails in the
-    /// backend.
+    /// - [`BackendError`] if the vertex shader is not found.
+    /// - [`BackendError`] if the fragment shader is not found.
+    /// - [`BackendError`] if the render pass is not found.
+    /// - [`BackendError`] if any binding layout is not found.
+    /// - [`BackendError`] if pipeline creation fails in the backend.
     fn create_pipeline(
         &mut self,
         vertex_shader: ShaderHandle,
@@ -147,7 +158,8 @@ pub trait GraphicsBackend: Send + Sync + 'static {
     ///
     /// # Errors
     ///
-    /// Returns an error if `pipeline` is not found or cannot be destroyed.
+    /// - [`BackendError`] if `pipeline` is not found.
+    /// - [`BackendError`] if `pipeline` cannot be destroyed.
     fn delete_pipeline(&mut self, pipeline: Pipeline) -> Result<(), BackendError>;
 
     // Pipeline resource layout
@@ -156,7 +168,7 @@ pub trait GraphicsBackend: Send + Sync + 'static {
     ///
     /// # Errors
     ///
-    /// Returns an error if descriptor set layout creation fails in the backend.
+    /// - [`BackendError`] if descriptor set layout creation fails in the backend.
     fn create_pipeline_resource_layout(
         &mut self,
         subbindings: &[PipelineResourceBindingLayout],
@@ -165,7 +177,8 @@ pub trait GraphicsBackend: Send + Sync + 'static {
     ///
     /// # Errors
     ///
-    /// Returns an error if `layout` is not found or cannot be destroyed.
+    /// - [`BackendError`] if `layout` is not found.
+    /// - [`BackendError`] if `layout` cannot be destroyed.
     fn delete_pipeline_resource_layout(
         &mut self,
         layout: PipelineResourceLayout,
@@ -177,8 +190,8 @@ pub trait GraphicsBackend: Send + Sync + 'static {
     ///
     /// # Errors
     ///
-    /// Returns an error if `pipeline_layout` is not found or if descriptor set
-    /// allocation fails in the backend.
+    /// - [`BackendError`] if `pipeline_layout` is not found.
+    /// - [`BackendError`] if descriptor set allocation fails in the backend.
     fn create_pipeline_resource(
         &mut self,
         pipeline_layout: PipelineResourceLayoutHandle,
@@ -187,14 +200,17 @@ pub trait GraphicsBackend: Send + Sync + 'static {
     ///
     /// # Errors
     ///
-    /// Returns an error if the resource is not found or freeing it fails.
+    /// - [`BackendError`] if the resource is not found.
+    /// - [`BackendError`] if freeing the resource fails.
     fn delete_pipeline_resource(&mut self, resrouce: PipelineResource) -> Result<(), BackendError>;
     /// Binds a buffer to a pipeline resource at the given binding index.
     ///
     /// # Errors
     ///
-    /// Returns an error if the pipeline resource, its layout, or the buffer is
-    /// not found, or if binding the buffer fails in the backend.
+    /// - [`BackendError`] if the pipeline resource is not found.
+    /// - [`BackendError`] if the pipeline resource layout is not found.
+    /// - [`BackendError`] if the buffer is not found.
+    /// - [`BackendError`] if binding the buffer fails in the backend.
     fn bind_buffer(
         &mut self,
         pipeline_resource: PipelineResourceHandle,
@@ -206,9 +222,11 @@ pub trait GraphicsBackend: Send + Sync + 'static {
     ///
     /// # Errors
     ///
-    /// Returns an error if the pipeline resource, its layout, the sampler, or
-    /// the image view is not found, or if binding the sampler fails in the
-    /// backend.
+    /// - [`BackendError`] if the pipeline resource is not found.
+    /// - [`BackendError`] if the pipeline resource layout is not found.
+    /// - [`BackendError`] if the sampler is not found.
+    /// - [`BackendError`] if the image view is not found.
+    /// - [`BackendError`] if binding the sampler fails in the backend.
     fn bind_sampler(
         &mut self,
         pipeline_binding: PipelineResourceHandle,
@@ -223,15 +241,17 @@ pub trait GraphicsBackend: Send + Sync + 'static {
     ///
     /// # Errors
     ///
-    /// Returns an error if command buffer creation fails in the backend.
+    /// - [`BackendError`] if command buffer creation fails in the backend.
     fn create_command_list(&mut self) -> Result<CommandList, BackendError>;
     /// Submits a recorded command list for execution, waiting on the given
     /// semaphores and signaling the given semaphores and CPU fence.
     ///
     /// # Errors
     ///
-    /// Returns an error if the command list or any semaphore or fence is not
-    /// found, or if command submission fails in the backend.
+    /// - [`BackendError`] if the command list is not found.
+    /// - [`BackendError`] if any semaphore is not found.
+    /// - [`BackendError`] if the fence is not found.
+    /// - [`BackendError`] if command submission fails in the backend.
     fn submit_commands(
         &mut self,
         command_list: &CommandList,
@@ -246,8 +266,9 @@ pub trait GraphicsBackend: Send + Sync + 'static {
     ///
     /// # Errors
     ///
-    /// Returns an error if the swapchain or associated surface resources cannot
-    /// be recreated for the new window size.
+    /// - [`BackendError`] if the swapchain cannot be recreated for the new window size.
+    /// - [`BackendError`] if associated surface resources cannot be recreated
+    ///   for the new window size.
     fn handle_resize(&mut self, window: &Window) -> Result<(), BackendError>;
     /// Returns the handles of images to be presented for the current frame.
     fn present_images(&mut self) -> Vec<ImageHandle>;
@@ -256,15 +277,15 @@ pub trait GraphicsBackend: Send + Sync + 'static {
     ///
     /// # Errors
     ///
-    /// Returns an error if the next swapchain image cannot be acquired.
+    /// - [`BackendError`] if the next swapchain image cannot be acquired.
     fn start_frame(&mut self, signal_fence: GpuSemaphore) -> Result<u32, BackendError>;
     /// Ends the current frame, waiting on `wait_fence` and queuing the image at
     /// `present_image_index` for presentation.
     ///
     /// # Errors
     ///
-    /// Returns an error if `present_image_index` is invalid or if presentation
-    /// setup fails in the backend.
+    /// - [`BackendError`] if `present_image_index` is invalid.
+    /// - [`BackendError`] if presentation setup fails in the backend.
     fn end_frame(
         &mut self,
         wait_fence: &[GpuSemaphore],
@@ -277,7 +298,8 @@ pub trait GraphicsBackend: Send + Sync + 'static {
     ///
     /// # Errors
     ///
-    /// Returns an error if image or memory allocation fails in the backend.
+    /// - [`BackendError`] if image allocation fails in the backend.
+    /// - [`BackendError`] if memory allocation fails in the backend.
     fn create_image(
         &mut self,
         size: Vec2u,
@@ -289,8 +311,9 @@ pub trait GraphicsBackend: Send + Sync + 'static {
     ///
     /// # Errors
     ///
-    /// Returns an error if the buffer or image is not found, or if the copy
-    /// operation fails in the backend.
+    /// - [`BackendError`] if the buffer is not found.
+    /// - [`BackendError`] if the image is not found.
+    /// - [`BackendError`] if the copy operation fails in the backend.
     fn load_image_from_buffer(
         &mut self,
         buffer: BufferHandle,
@@ -302,7 +325,8 @@ pub trait GraphicsBackend: Send + Sync + 'static {
     ///
     /// # Errors
     ///
-    /// Returns an error if `image` is not found or cannot be destroyed.
+    /// - [`BackendError`] if `image` is not found.
+    /// - [`BackendError`] if `image` cannot be destroyed.
     fn delete_image(&mut self, image: Image) -> Result<(), BackendError>;
 
     // Image view
@@ -311,14 +335,15 @@ pub trait GraphicsBackend: Send + Sync + 'static {
     ///
     /// # Errors
     ///
-    /// Returns an error if `image` is not found or if image view creation fails
-    /// in the backend.
+    /// - [`BackendError`] if `image` is not found.
+    /// - [`BackendError`] if image view creation fails in the backend.
     fn create_image_view(&mut self, image: ImageHandle) -> Result<ImageViewHandle, BackendError>;
     /// Destroys an image view and releases its backend resources.
     ///
     /// # Errors
     ///
-    /// Returns an error if `image_view` is not found or cannot be destroyed.
+    /// - [`BackendError`] if `image_view` is not found.
+    /// - [`BackendError`] if `image_view` cannot be destroyed.
     fn delete_image_view(&mut self, image_view: ImageView) -> Result<(), BackendError>;
 
     // Sampler
@@ -327,13 +352,14 @@ pub trait GraphicsBackend: Send + Sync + 'static {
     ///
     /// # Errors
     ///
-    /// Returns an error if sampler creation fails in the backend.
+    /// - [`BackendError`] if sampler creation fails in the backend.
     fn create_image_sampler(&mut self) -> Result<SamplerHandle, BackendError>;
     /// Destroys a sampler and releases its backend resources.
     ///
     /// # Errors
     ///
-    /// Returns an error if `sampler` is not found or cannot be destroyed.
+    /// - [`BackendError`] if `sampler` is not found.
+    /// - [`BackendError`] if `sampler` cannot be destroyed.
     fn delete_image_sampler(&mut self, sampler: Sampler) -> Result<(), BackendError>;
 
     // Framebuffer
@@ -343,8 +369,9 @@ pub trait GraphicsBackend: Send + Sync + 'static {
     ///
     /// # Errors
     ///
-    /// Returns an error if any attachment image view or the render pass is not
-    /// found, or if framebuffer creation fails in the backend.
+    /// - [`BackendError`] if any attachment image view is not found.
+    /// - [`BackendError`] if the render pass is not found.
+    /// - [`BackendError`] if framebuffer creation fails in the backend.
     fn create_framebuffer(
         &mut self,
         size: Vec2u,
@@ -355,7 +382,8 @@ pub trait GraphicsBackend: Send + Sync + 'static {
     ///
     /// # Errors
     ///
-    /// Returns an error if `framebuffer` is not found or cannot be destroyed.
+    /// - [`BackendError`] if `framebuffer` is not found.
+    /// - [`BackendError`] if `framebuffer` cannot be destroyed.
     fn delete_framebuffer(&mut self, framebuffer: Framebuffer) -> Result<(), BackendError>;
 
     // Sync
@@ -364,39 +392,41 @@ pub trait GraphicsBackend: Send + Sync + 'static {
     ///
     /// # Errors
     ///
-    /// Returns an error if fence creation fails in the backend.
+    /// - [`BackendError`] if fence creation fails in the backend.
     fn create_gpu_to_cpu_fence(&mut self, signaled: bool) -> Result<GpuCpuFence, BackendError>;
     /// Blocks the CPU until the given GPU-to-CPU fence is signaled.
     ///
     /// # Errors
     ///
-    /// Returns an error if `fence` is not found or waiting on it fails in the
-    /// backend.
+    /// - [`BackendError`] if `fence` is not found.
+    /// - [`BackendError`] if waiting on the fence fails in the backend.
     fn wait_gpu_to_cpu_fence(&mut self, fence: GpuCpuFence) -> Result<(), BackendError>;
     /// Resets the given GPU-to-CPU fence to the unsignaled state.
     ///
     /// # Errors
     ///
-    /// Returns an error if `fence` is not found or resetting it fails in the
-    /// backend.
+    /// - [`BackendError`] if `fence` is not found.
+    /// - [`BackendError`] if resetting the fence fails in the backend.
     fn reset_gpu_to_cpu_fence(&mut self, fence: GpuCpuFence) -> Result<(), BackendError>;
     /// Destroys a GPU-to-CPU fence and releases its backend resources.
     ///
     /// # Errors
     ///
-    /// Returns an error if `fence` is not found or cannot be destroyed.
+    /// - [`BackendError`] if `fence` is not found.
+    /// - [`BackendError`] if `fence` cannot be destroyed.
     fn delete_gpu_to_cpu_fence(&mut self, fence: GpuCpuFence) -> Result<(), BackendError>;
 
     /// Creates a GPU-to-GPU semaphore for ordering GPU work.
     ///
     /// # Errors
     ///
-    /// Returns an error if semaphore creation fails in the backend.
+    /// - [`BackendError`] if semaphore creation fails in the backend.
     fn create_gpu_to_gpu_fence(&mut self) -> Result<GpuSemaphore, BackendError>;
     /// Destroys a GPU-to-GPU semaphore and releases its backend resources.
     ///
     /// # Errors
     ///
-    /// Returns an error if `fence` is not found or cannot be destroyed.
+    /// - [`BackendError`] if `fence` is not found.
+    /// - [`BackendError`] if `fence` cannot be destroyed.
     fn delete_gpu_to_gpu_fence(&mut self, fence: GpuSemaphore) -> Result<(), BackendError>;
 }

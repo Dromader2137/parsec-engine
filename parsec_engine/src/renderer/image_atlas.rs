@@ -70,9 +70,18 @@ impl<'a> ImageAtlasBuilder<'a> {
     ///
     /// # Errors
     ///
-    /// Returns [`IntegratedImageError::Image`] if the backing image or its
-    /// image view cannot be created, or [`IntegratedImageError::Sampler`] if
-    /// the sampler cannot be created.
+    /// - [`IntegratedImageError::Image`] wrapping
+    ///   [`ImageError::Backend`](crate::graphics::image::ImageError::Backend) if the
+    ///   backend fails to create the backing image, wrapping the underlying
+    ///   [`BackendError`].
+    /// - [`IntegratedImageError::Image`] wrapping
+    ///   [`ImageError::Backend`](crate::graphics::image::ImageError::Backend) if the
+    ///   backend fails to create the image view, wrapping the underlying
+    ///   [`BackendError`].
+    /// - [`IntegratedImageError::Sampler`] wrapping
+    ///   [`SamplerError::Backend`](crate::graphics::sampler::SamplerError::Backend) if
+    ///   the backend fails to create the sampler, wrapping the underlying
+    ///   [`BackendError`].
     pub fn build(
         self,
         backend: &mut ActiveGraphicsBackend,
@@ -97,8 +106,12 @@ impl ImageAtlas {
     ///
     /// # Errors
     ///
-    /// Returns a [`BackendError`] if the backend fails to load the buffer
-    /// contents into the atlas image at the specified offset and size.
+    /// - [`BackendError`] if the backend cannot find `buffer`.
+    /// - [`BackendError`] if the backend cannot find the atlas image.
+    /// - [`BackendError`] if the backend fails to create or record the
+    ///   temporary command buffer that copies the buffer into the image.
+    /// - [`BackendError`] if the backend fails to create the temporary fence,
+    ///   submit the copy command buffer, or wait for the fence.
     pub fn copy_to_region(
         &self,
         backend: &mut ActiveGraphicsBackend,
@@ -125,9 +138,18 @@ impl ImageAtlas {
     ///
     /// # Errors
     ///
-    /// Returns [`IntegratedImageError::Image`] if the backing image or image
-    /// view cannot be deleted, or [`IntegratedImageError::Sampler`] if the
-    /// sampler cannot be deleted.
+    /// - [`IntegratedImageError::Image`] wrapping
+    ///   [`ImageError::Backend`](crate::graphics::image::ImageError::Backend) if the
+    ///   backend fails to delete the backing image, wrapping the underlying
+    ///   [`BackendError`].
+    /// - [`IntegratedImageError::Image`] wrapping
+    ///   [`ImageError::Backend`](crate::graphics::image::ImageError::Backend) if the
+    ///   backend fails to delete the image view, wrapping the underlying
+    ///   [`BackendError`].
+    /// - [`IntegratedImageError::Sampler`] wrapping
+    ///   [`SamplerError::Backend`](crate::graphics::sampler::SamplerError::Backend) if
+    ///   the backend fails to delete the sampler, wrapping the underlying
+    ///   [`BackendError`].
     pub fn destroy(self, backend: &mut ActiveGraphicsBackend) -> Result<(), IntegratedImageError> {
         self.image.destroy(backend)
     }

@@ -115,11 +115,33 @@ impl RendererShadows {
     ///
     /// # Errors
     ///
-    /// Returns a [`RendererError`] if any underlying graphics resource
-    /// operation fails: building the shadow renderpass, vertex or fragment
-    /// shader modules, the material base, the shadow texture size or image,
-    /// the texture resource layout or resource, binding the shadow texture
-    /// sampler, or building the framebuffer.
+    /// - [`RendererError::Renderpass`] if the shadow renderpass cannot be
+    ///   built, wrapping [`crate::graphics::renderpass::RenderpassError::Backend`].
+    /// - [`RendererError::Shader`] if the vertex shader module cannot be built,
+    ///   wrapping [`crate::graphics::shader_module::ShaderError::Backend`].
+    /// - [`RendererError::Shader`] if the fragment shader module cannot be
+    ///   built, wrapping [`crate::graphics::shader_module::ShaderError::Backend`].
+    /// - [`RendererError::Pipeline`] if the material base resource layouts or
+    ///   pipeline cannot be created, wrapping
+    ///   [`crate::graphics::pipeline::PipelineError::Backend`].
+    /// - [`RendererError::Image`] if the shadow texture [`ImageSize`] has a zero
+    ///   dimension, wrapping [`crate::graphics::image::ImageError::InvalidImageSize`].
+    /// - [`RendererError::IntegratedImage`] if the shadow texture image or image
+    ///   view cannot be created, wrapping
+    ///   [`crate::renderer::integrated_image::IntegratedImageError::Image`]
+    ///   (from [`crate::graphics::image::ImageError::Backend`]).
+    /// - [`RendererError::IntegratedImage`] if the shadow texture sampler cannot
+    ///   be created, wrapping
+    ///   [`crate::renderer::integrated_image::IntegratedImageError::Sampler`]
+    ///   (from [`crate::graphics::sampler::SamplerError::Backend`]).
+    /// - [`RendererError::Pipeline`] if the texture resource layout cannot be
+    ///   built, wrapping [`crate::graphics::pipeline::PipelineError::Backend`].
+    /// - [`RendererError::Pipeline`] if the texture resource cannot be created,
+    ///   wrapping [`crate::graphics::pipeline::PipelineError::Backend`].
+    /// - [`RendererError::Pipeline`] if binding the shadow texture sampler
+    ///   fails, wrapping [`crate::graphics::pipeline::PipelineError::Backend`].
+    /// - [`RendererError::Framebuffer`] if the framebuffer cannot be built,
+    ///   wrapping [`crate::graphics::framebuffer::FramebufferError::Backend`].
     pub fn new(backend: &mut ActiveGraphicsBackend) -> Result<RendererShadows, RendererError> {
         let renderpass = RenderpassBuilder::new()
             .attachment(RenderpassAttachment {
@@ -213,15 +235,34 @@ impl RendererShadows {
     }
 
     /// Destroys all resources owned by this value on the given graphics
-    /// backend.
+    /// backend. Destruction stops at the first failure, leaving later resources
+    /// undestroyed.
     ///
     /// # Errors
     ///
-    /// Returns a [`RendererError`] if destroying any of the owned resources
-    /// fails: the texture resource, texture resource layout, shadow texture,
-    /// framebuffer, renderpass, material base, fragment shader, or vertex
-    /// shader. Destruction stops at the first failure, leaving later
-    /// resources undestroyed.
+    /// - [`RendererError::Pipeline`] if destroying the texture resource fails,
+    ///   wrapping [`crate::graphics::pipeline::PipelineError::Backend`].
+    /// - [`RendererError::Pipeline`] if destroying the texture resource layout
+    ///   fails, wrapping [`crate::graphics::pipeline::PipelineError::Backend`].
+    /// - [`RendererError::IntegratedImage`] if destroying the shadow texture
+    ///   image or image view fails, wrapping
+    ///   [`crate::renderer::integrated_image::IntegratedImageError::Image`]
+    ///   (from [`crate::graphics::image::ImageError::Backend`]).
+    /// - [`RendererError::IntegratedImage`] if destroying the shadow texture
+    ///   sampler fails, wrapping
+    ///   [`crate::renderer::integrated_image::IntegratedImageError::Sampler`]
+    ///   (from [`crate::graphics::sampler::SamplerError::Backend`]).
+    /// - [`RendererError::Framebuffer`] if destroying the framebuffer fails,
+    ///   wrapping [`crate::graphics::framebuffer::FramebufferError::Backend`].
+    /// - [`RendererError::Renderpass`] if destroying the renderpass fails,
+    ///   wrapping [`crate::graphics::renderpass::RenderpassError::Backend`].
+    /// - [`RendererError::Pipeline`] if destroying the material base pipeline
+    ///   or its resource layouts fails, wrapping
+    ///   [`crate::graphics::pipeline::PipelineError::Backend`].
+    /// - [`RendererError::Shader`] if destroying the fragment shader module
+    ///   fails, wrapping [`crate::graphics::shader_module::ShaderError::Backend`].
+    /// - [`RendererError::Shader`] if destroying the vertex shader module
+    ///   fails, wrapping [`crate::graphics::shader_module::ShaderError::Backend`].
     pub fn destroy(self, backend: &mut ActiveGraphicsBackend) -> Result<(), RendererError> {
         self.texture_resource.destroy(backend)?;
         self.texture_resource_layout.destroy(backend)?;
