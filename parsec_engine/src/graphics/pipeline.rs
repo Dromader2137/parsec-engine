@@ -15,9 +15,9 @@ pub struct PipelineHandle {
 }
 
 impl PipelineHandle {
-    /// Creates a pipeline handle with the given identifier.
+    /// Creates a pipeline handle from a backend-assigned identifier.
     pub fn new(id: u32) -> Self { Self { id } }
-    /// Returns the underlying identifier of this handle.
+    /// Returns the backend-assigned identifier for this pipeline.
     pub fn id(&self) -> u32 { self.id }
 }
 
@@ -159,9 +159,9 @@ pub struct PipelineResourceLayoutHandle {
 }
 
 impl PipelineResourceLayoutHandle {
-    /// Creates a resource layout handle with the given identifier.
+    /// Creates a resource layout handle from a backend-assigned identifier.
     pub fn new(id: u32) -> Self { Self { id } }
-    /// Returns the underlying identifier of this handle.
+    /// Returns the backend-assigned of this pipeline resource layout.
     pub fn id(&self) -> u32 { self.id }
 
     /// Creates a pipeline resource instance for this layout on the given backend.
@@ -268,9 +268,10 @@ pub struct PipelineResourceHandle {
 }
 
 impl PipelineResourceHandle {
-    /// Creates a pipeline resource handle with the given identifier.
+    /// Creates a pipeline resource handle from a backend-assigned identifier.
     pub fn new(id: u32) -> Self { Self { id } }
-    /// Returns the underlying identifier of this handle.
+
+    /// Returns the backend-assigned identifier for this pipeline resource.
     pub fn id(&self) -> u32 { self.id }
 }
 
@@ -472,7 +473,7 @@ impl PipelineOptions {
     }
 }
 
-/// Error that can occur when operating on a pipeline.
+/// Errors that can occur when working with pipeline.
 #[derive(Debug, thiserror::Error)]
 #[non_exhaustive]
 pub enum PipelineError {

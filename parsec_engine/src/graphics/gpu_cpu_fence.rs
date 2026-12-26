@@ -10,17 +10,19 @@ pub struct GpuCpuFence {
 
 impl GpuCpuFence {
     /// Creates a new fence handle from its backend-assigned identifier.
+    /// 
+    /// Should only be created by a graphics backend.
     pub fn new(id: u32) -> GpuCpuFence { GpuCpuFence { id } }
 
     /// Returns the backend-assigned identifier for this fence.
     pub fn id(&self) -> u32 { self.id }
 }
 
-/// Errors that can occur while operating on a GPU-to-CPU fence.
+/// Errors that can occur when working with a GPU-to-CPU fence.
 #[derive(Debug, thiserror::Error)]
 #[non_exhaustive]
 pub enum GpuCpuFenceError {
-    /// A backend operation on the fence failed.
+    /// An error reported by the graphics backend.
     #[error(transparent)]
     Backend(#[from] BackendError),
 }

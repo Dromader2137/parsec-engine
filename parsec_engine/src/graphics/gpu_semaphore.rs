@@ -2,21 +2,23 @@
 
 use crate::graphics::backend::BackendError;
 
-/// A lightweight handle identifying a GPU semaphore.
+/// A opaque handle identifying a GPU semaphore.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct GpuSemaphore {
     id: u32,
 }
 
 impl GpuSemaphore {
-    /// Creates a new semaphore handle with the given backend-assigned `id`.
+    /// Creates a new semaphore handle from a backend-assigned identifier.
+    ///
+    /// Should only be created by a graphics backend.
     pub fn new(id: u32) -> GpuSemaphore { GpuSemaphore { id } }
 
-    /// Returns the underlying numeric identifier for this semaphore.
+    /// Returns the backend-assigned identifier for this semaphore.
     pub fn id(&self) -> u32 { self.id }
 }
 
-/// Errors that can occur during semaphore operations.
+/// Errors that can occur when working with a semaphore.
 #[derive(Debug, thiserror::Error)]
 #[non_exhaustive]
 pub enum GpuSemaphoreError {

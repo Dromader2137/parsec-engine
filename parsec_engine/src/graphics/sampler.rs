@@ -2,17 +2,17 @@
 
 use crate::graphics::{ActiveGraphicsBackend, backend::BackendError};
 
-/// An opaque identifier for a graphics sampler.
+/// An opaque identifier for a texture sampler.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct SamplerHandle {
     id: u32,
 }
 
 impl SamplerHandle {
-    /// Creates a sampler handle with the given identifier.
+    /// Creates a sampler handle with a backend-assigned identifier.
     pub fn new(id: u32) -> Self { Self { id } }
 
-    /// Returns the underlying identifier of this handle.
+    /// Returns the backend-assigned identifier of this handle.
     pub fn id(&self) -> u32 { self.id }
 }
 

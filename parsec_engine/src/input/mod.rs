@@ -52,10 +52,6 @@ impl Input {
     fn new() -> Input { Input { keys: Keys::new(), mouse: Mouse::new() } }
 }
 
-/*
- *   INPUT SYSTEMS
- */
-
 fn input_start(ctx: Ctx) { ctx.resources.add(Input::new()); }
 
 fn input_clear(ctx: Ctx) -> Result<(), SystemError> {

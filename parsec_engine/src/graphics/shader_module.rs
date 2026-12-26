@@ -7,21 +7,21 @@ use std::{
 
 use crate::graphics::{ActiveGraphicsBackend, backend::BackendError};
 
-/// An opaque identifier for a shader module.
+/// An opaque handle for a shader module.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct ShaderHandle {
     id: u32,
 }
 
 impl ShaderHandle {
-    /// Creates a shader handle with the given identifier.
+    /// Creates a shader handle with a backend-assigned identifier.
     pub fn new(id: u32) -> Self { Self { id } }
 
-    /// Returns the underlying identifier of this handle.
+    /// Returns the backend-assigned identifier of this handle.
     pub fn id(&self) -> u32 { self.id }
 }
 
-/// A shader module created on a graphics backend, together with its shader stage type.
+/// A shader module with properties.
 #[derive(Debug)]
 pub struct ShaderModule {
     handle: ShaderHandle,
@@ -102,6 +102,9 @@ pub enum ShaderError {
     /// An I/O error occurred while reading a shader file.
     #[error("shader file parsing error")]
     ShaderFileError(#[from] std::io::Error),
+    /// Spirv code not alligned to a multiple of 4 bytes.
+    #[error("shader code not aligned to 4 bytes")]
+    MisalignedCode,
 }
 
 /// The pipeline stage a shader module is intended to run in.
@@ -117,10 +120,6 @@ pub enum ShaderType {
 ///
 /// Trailing bytes that do not form a complete 4-byte word are ignored, and byte-swapped
 /// SPIR-V words are corrected to native endianness.
-///
-/// # Panics
-///
-/// Panics if the shader code size overflows `usize` in debug builds.
 ///
 /// # Errors
 ///
@@ -152,6 +151,10 @@ pub fn read_shader_code(path: &str) -> Result<Vec<u32>, ShaderError> {
 /// Trailing bytes beyond a multiple of 4 are ignored, and byte-swapped SPIR-V words are
 /// corrected to native endianness. The slice must be 4-byte aligned.
 pub fn reinterpret_shader_code(bytes: &[u8]) -> Result<Vec<u32>, ShaderError> {
+    let alignment = align_of_val(bytes);
+    if alignment % 4 != 0 {
+        return Err(ShaderError::MisalignedCode);
+    }
     let size = bytes.len();
     let words = size / 4;
     let mut result =

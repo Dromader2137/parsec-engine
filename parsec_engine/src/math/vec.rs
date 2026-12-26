@@ -395,10 +395,10 @@ impl Vec2f {
     /// Converts this vector into a double-precision vector.
     pub fn to_vec2d(&self) -> Vec2d { Vec2d { x: self.x as f64, y: self.y as f64 } }
 
-    /// Computes the dot product of this vector with another vector.
+    /// Returns the dot product of this vector with another vector.
     pub fn dot(&mut self, vec: Vec2f) -> f32 { self.x * vec.x + self.y * vec.y }
 
-    /// Computes the two-dimensional cross product (perpendicular dot product) with another vector.
+    /// Returns the two-dimensional cross product (perpendicular dot product) with another vector.
     pub fn cross(&mut self, vec: Vec2f) -> f32 { (self.x * vec.y) - (self.y * vec.x) }
 }
 
@@ -433,10 +433,10 @@ impl Vec3f {
         Vec3d { x: self.x as f64, y: self.y as f64, z: self.z as f64 }
     }
 
-    /// Computes the dot product of this vector with another vector.
+    /// Returns the dot product of this vector with another vector.
     pub fn dot(&mut self, vec: Vec3f) -> f32 { self.x * vec.x + self.y * vec.y + self.z * vec.z }
 
-    /// Computes the cross product of this vector with another vector.
+    /// Returns the cross product of this vector with another vector.
     pub fn cross(&mut self, vec: Vec3f) -> Vec3f {
         Vec3f {
             x: (self.y * vec.z) - (self.z * vec.y),
@@ -445,10 +445,10 @@ impl Vec3f {
         }
     }
 
-    /// Computes the squared Euclidean length of this vector.
+    /// Returns the squared Euclidean length of this vector.
     pub fn length_sqr(&mut self) -> f32 { self.x * self.x + self.y * self.y + self.z * self.z }
 
-    /// Computes the Euclidean length of this vector.
+    /// Returns the Euclidean length of this vector.
     pub fn length(&mut self) -> f32 { self.length_sqr().sqrt() }
 
     /// Returns a unit-length vector pointing in the same direction as this vector.
@@ -481,10 +481,10 @@ impl Vec2d {
     /// Converts this vector into a single-precision vector.
     pub fn to_vec2f(&self) -> Vec2f { Vec2f { x: self.x as f32, y: self.y as f32 } }
 
-    /// Computes the dot product of this vector with another vector.
+    /// Returns the dot product of this vector with another vector.
     pub fn dot(&mut self, vec: Vec2d) -> f64 { self.x * vec.x + self.y * vec.y }
 
-    /// Computes the two-dimensional cross product (perpendicular dot product) with another vector.
+    /// Returns the two-dimensional cross product (perpendicular dot product) with another vector.
     pub fn cross(&mut self, vec: Vec2d) -> f64 { (self.x * vec.y) - (self.y * vec.x) }
 }
 
@@ -519,10 +519,10 @@ impl Vec3d {
         Vec3f { x: self.x as f32, y: self.y as f32, z: self.z as f32 }
     }
 
-    /// Computes the dot product of this vector with another vector.
+    /// Returns the dot product of this vector with another vector.
     pub fn dot(&mut self, vec: Vec3d) -> f64 { self.x * vec.x + self.y * vec.y + self.z * vec.z }
 
-    /// Computes the cross product of this vector with another vector.
+    /// Returns the cross product of this vector with another vector.
     pub fn cross(&mut self, vec: Vec3d) -> Vec3d {
         Vec3d {
             x: (self.y * vec.z) - (self.z * vec.y),
@@ -531,10 +531,10 @@ impl Vec3d {
         }
     }
 
-    /// Computes the squared Euclidean length of this vector.
+    /// Returns the squared Euclidean length of this vector.
     pub fn length_sqr(&mut self) -> f64 { self.x * self.x + self.y * self.y + self.z * self.z }
 
-    /// Computes the Euclidean length of this vector.
+    /// Returns the Euclidean length of this vector.
     pub fn length(&mut self) -> f64 { self.length_sqr().sqrt() }
 
     /// Returns a unit-length vector pointing in the same direction as this vector.
@@ -561,10 +561,10 @@ impl Vec4f {
     /// Creates a new vector from its `x`, `y`, `z`, and `w` components.
     pub fn new(x: f32, y: f32, z: f32, w: f32) -> Vec4f { Vec4f { x, y, z, w } }
 
-    /// Computes the squared Euclidean length of the `x`, `y`, and `z` components.
+    /// Returns the squared Euclidean length of the `x`, `y`, and `z` components.
     pub fn length_sqr_xyz(&mut self) -> f32 { self.x * self.x + self.y * self.y + self.z * self.z }
 
-    /// Computes the Euclidean length of the `x`, `y`, and `z` components.
+    /// Returns the Euclidean length of the `x`, `y`, and `z` components.
     pub fn length_xyz(&mut self) -> f32 { self.length_sqr_xyz().sqrt() }
 
     /// Returns a vector with normalized `x`, `y`, and `z` components and an unchanged `w` component.

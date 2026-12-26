@@ -194,25 +194,13 @@ impl Vec2u {
     /// Creates a new vector from its components.
     pub fn new(x: u32, y: u32) -> Vec2u { Vec2u { x, y } }
 
-    /// Computes the dot product of this vector and `vec`.
-    ///
-    /// # Panics
-    ///
-    /// - Panics if the component multiplications or their sum overflow.
+    /// Returns the dot product of this vector and `vec`.
     pub fn dot(&mut self, vec: Vec2u) -> u32 { self.x * vec.x + self.y * vec.y }
 
-    /// Computes the 2D cross product (z component) of this vector and `vec`.
-    ///
-    /// # Panics
-    ///
-    /// - Panics if the component multiplications overflow or the subtraction underflows.
+    /// Returns the 2D cross product (z component) of this vector and `vec`.
     pub fn cross(&mut self, vec: Vec2u) -> u32 { (self.x * vec.y) - (self.y * vec.x) }
 
-    /// Computes the squared length of this vector.
-    ///
-    /// # Panics
-    ///
-    /// - Panics if the squared components or their sum overflow.
+    /// Returns the squared length of this vector.
     pub fn length_sqr(&mut self) -> u32 { self.x * self.x + self.y * self.y }
 
     /// Converts this vector to a signed integer vector.
@@ -234,18 +222,10 @@ impl Vec3u {
     /// Creates a new vector from its components.
     pub fn new(x: u32, y: u32, z: u32) -> Vec3u { Vec3u { x, y, z } }
 
-    /// Computes the dot product of this vector and `vec`.
-    ///
-    /// # Panics
-    ///
-    /// - Panics if the component multiplications or their sum overflow.
+    /// Returns the dot product of this vector and `vec`.
     pub fn dot(&mut self, vec: Vec3u) -> u32 { self.x * vec.x + self.y * vec.y + self.z * vec.z }
 
-    /// Computes the 3D cross product of this vector and `vec`.
-    ///
-    /// # Panics
-    ///
-    /// - Panics if the component multiplications overflow or any subtraction underflows.
+    /// Returns the 3D cross product of this vector and `vec`.
     pub fn cross(&mut self, vec: Vec3u) -> Vec3u {
         Vec3u {
             x: (self.y * vec.z) - (self.z * vec.y),
@@ -254,11 +234,7 @@ impl Vec3u {
         }
     }
 
-    /// Computes the squared length of this vector.
-    ///
-    /// # Panics
-    ///
-    /// - Panics if the squared components or their sum overflow.
+    /// Returns the squared length of this vector.
     pub fn length_sqr(&mut self) -> u32 { self.x * self.x + self.y * self.y + self.z * self.z }
 
     /// Converts this vector to a signed integer vector.

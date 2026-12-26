@@ -136,7 +136,7 @@ impl<'a> BufferBuilder<'a> {
     }
 }
 
-/// Errors that can occur when creating or destroying a buffer.
+/// Errors that can occur when working with a buffer.
 #[derive(Debug, thiserror::Error)]
 #[non_exhaustive]
 pub enum BufferError {

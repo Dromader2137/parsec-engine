@@ -122,11 +122,11 @@ impl Mouse {
     }
 
     /// Checks if the `button` is pressed.
-    pub fn is_pressed(&self, button: MouseButton) -> bool { self.pressed.contains(&button) }
+    pub fn pressed(&self, button: MouseButton) -> bool { self.pressed.contains(&button) }
 
     /// Checks if the `button` is down.
-    pub fn is_down(&self, button: MouseButton) -> bool { self.down.contains(&button) }
+    pub fn down(&self, button: MouseButton) -> bool { self.down.contains(&button) }
 
     /// Checks if the `button` is up.
-    pub fn is_up(&self, button: MouseButton) -> bool { self.up.contains(&button) }
+    pub fn up(&self, button: MouseButton) -> bool { self.up.contains(&button) }
 }

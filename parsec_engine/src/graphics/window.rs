@@ -89,7 +89,9 @@ impl Window {
     }
 
     /// Returns the inner size of the window as a physical size in pixels.
-    pub fn physical_size(&self) -> winit::dpi::PhysicalSize<u32> { self.window.inner_size() }
+    pub fn physical_size(&self) -> Vec2u {
+        Vec2u::new(self.window.inner_size().width, self.window.inner_size().height)
+    }
 
     /// Toggles the cursor's visibility for this window.
     pub fn toggle_cursor_visibility(&mut self) {
@@ -128,7 +130,7 @@ impl Window {
             .map_err(WindowError::SetCursorPositionError)
     }
 
-    /// Returns the raw display handle for this window.
+    /// Returns the raw winit display handle for this window.
     ///
     /// # Errors
     ///
@@ -140,7 +142,7 @@ impl Window {
         self.window.display_handle()
     }
 
-    /// Returns the raw window handle for this window.
+    /// Returns the raw winit window handle for this window.
     ///
     /// # Errors
     ///

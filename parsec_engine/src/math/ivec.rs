@@ -196,25 +196,13 @@ impl Vec2i {
     /// Creates a new 2D integer vector from its components.
     pub fn new(x: i32, y: i32) -> Vec2i { Vec2i { x, y } }
 
-    /// Computes the dot product of this vector and `vec`.
-    ///
-    /// # Panics
-    ///
-    /// - Panics if the component multiplications or their sum overflow.
+    /// Returns the dot product of this vector and `vec`.
     pub fn dot(&mut self, vec: Vec2i) -> i32 { self.x * vec.x + self.y * vec.y }
 
-    /// Computes the 2D cross product (z component of the 3D cross product) with `vec`.
-    ///
-    /// # Panics
-    ///
-    /// - Panics if the component multiplications or their difference overflow.
+    /// Returns the 2D cross product (z component of the 3D cross product) with `vec`.
     pub fn cross(&mut self, vec: Vec2i) -> i32 { (self.x * vec.y) - (self.y * vec.x) }
 
-    /// Computes the squared length of this vector.
-    ///
-    /// # Panics
-    ///
-    /// - Panics if the squared components or their sum overflow.
+    /// Returns the squared length of this vector.
     pub fn length_sqr(&mut self) -> i32 { self.x * self.x + self.y * self.y }
 }
 
@@ -239,18 +227,10 @@ impl Vec3i {
     /// Creates a new 3D integer vector from its components.
     pub fn new(x: i32, y: i32, z: i32) -> Vec3i { Vec3i { x, y, z } }
 
-    /// Computes the dot product of this vector and `vec`.
-    ///
-    /// # Panics
-    ///
-    /// - Panics if the component multiplications or their sum overflow.
+    /// Returns the dot product of this vector and `vec`.
     pub fn dot(&mut self, vec: Vec3i) -> i32 { self.x * vec.x + self.y * vec.y + self.z * vec.z }
 
-    /// Computes the 3D cross product of this vector and `vec`.
-    ///
-    /// # Panics
-    ///
-    /// - Panics if the component multiplications or their difference overflow.
+    /// Returns the 3D cross product of this vector and `vec`.
     pub fn cross(&mut self, vec: Vec3i) -> Vec3i {
         Vec3i {
             x: (self.y * vec.z) - (self.z * vec.y),
@@ -259,10 +239,6 @@ impl Vec3i {
         }
     }
 
-    /// Computes the squared length of this vector.
-    ///
-    /// # Panics
-    ///
-    /// - Panics if the squared components or their sum overflow.
+    /// Returns the squared length of this vector.
     pub fn length_sqr(&mut self) -> i32 { self.x * self.x + self.y * self.y + self.z * self.z }
 }

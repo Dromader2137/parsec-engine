@@ -2,20 +2,20 @@
 
 use crate::graphics::{ActiveGraphicsBackend, backend::BackendError, image::ImageFormat};
 
-/// An opaque identifier for a GPU renderpass.
+/// An opaque identifier for a renderpass.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct RenderpassHandle {
     id: u32,
 }
 
 impl RenderpassHandle {
-    /// Creates a renderpass handle with the given identifier.
+    /// Creates a renderpass handle with the backend-assigned identifier.
     pub fn new(id: u32) -> Self { Self { id } }
-    /// Returns the underlying identifier of this handle.
+    /// Returns the backend-assigned identifier for this renderpass.
     pub fn id(&self) -> u32 { self.id }
 }
 
-/// A GPU renderpass and its configured attachments.
+/// A renderpass and its configured attachments.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Renderpass {
     handle: RenderpassHandle,
@@ -127,11 +127,11 @@ pub struct RenderpassAttachment {
     pub clear_value: RenderpassClearValue,
 }
 
-/// Error that can occur when operating on a renderpass.
+/// Errors that can occur when working with a renderpass.
 #[derive(Debug, thiserror::Error)]
 #[non_exhaustive]
 pub enum RenderpassError {
-    /// Error reported by the graphics backend.
+    /// An error reported by the graphics backend.
     #[error(transparent)]
     Backend(#[from] BackendError),
 }

@@ -1,5 +1,3 @@
-//! Module responsible for managing per-camera GPU data.
-
 use std::collections::HashMap;
 
 use crate::{
@@ -24,32 +22,21 @@ use crate::{
     },
 };
 
-/// Graphics data associated with a single camera.
 pub struct CameraData {
     camera_data_id: IdType,
-    /// The camera's current perspective projection matrix.
     pub projection_matrix: Matrix4f,
-    /// GPU uniform buffer containing the projection matrix.
     pub projection_buffer: Buffer,
+    #[allow(unused)]
     projection_layout: PipelineResourceLayout,
-    /// Pipeline resource binding the projection buffer to the vertex stage.
     pub projection_resource: PipelineResource,
 }
 
-/// Maps camera component identifiers to their stored camera data identifiers.
 pub struct CameraDataManager {
-    /// Lookup from a camera's component ID to its index in the camera data store.
     pub component_to_data: HashMap<u32, u32>,
 }
 
 create_counter! {ID_COUNTER}
 impl CameraData {
-    /// Creates the GPU resources and projection matrix for a camera.
-    ///
-    /// # Errors
-    ///
-    /// - [`RendererError::Buffer`] if creating the projection buffer fails.
-    /// - [`RendererError::Pipeline`] if creating or binding the projection resource fails.
     pub fn new(
         backend: &mut ActiveGraphicsBackend,
         window: &Window,
@@ -79,12 +66,6 @@ impl CameraData {
         })
     }
 
-    /// Destroys the camera's GPU resources.
-    ///
-    /// # Errors
-    ///
-    /// - [`RendererError::Buffer`] if destroying the projection buffer fails.
-    /// - [`RendererError::Pipeline`] if destroying the projection resource or layout fails.
     pub fn destroy(self, backend: &mut ActiveGraphicsBackend) -> Result<(), RendererError> {
         self.projection_buffer.destroy(backend)?;
         self.projection_resource.destroy(backend)?;
@@ -97,13 +78,6 @@ impl Identifiable for CameraData {
     fn id(&self) -> IdType { self.camera_data_id }
 }
 
-/// Creates [`CameraData`] for cameras that do not have it yet.
-///
-/// # Errors
-///
-/// - [`RendererError::ResourceNotFound`] if a required ECS resource is missing or already borrowed.
-/// - [`RendererError::World`] if querying [`Camera`] components fails.
-/// - [`RendererError::Buffer`] or [`RendererError::Pipeline`] if creating camera data fails.
 pub fn add_camera_data(ctx: Ctx) -> Result<(), SystemError> {
     let window = get_resource::<Window>(ctx.resources)?;
     let mut backend = get_resource_mut::<ActiveGraphicsBackend>(ctx.resources)?;
@@ -130,14 +104,6 @@ pub fn add_camera_data(ctx: Ctx) -> Result<(), SystemError> {
     Ok(())
 }
 
-/// Refreshes the projection matrices of existing camera data.
-///
-/// # Errors
-///
-/// - [`RendererError::ResourceNotFound`] if a required ECS resource is missing or already borrowed.
-/// - [`RendererError::World`] if querying [`Camera`] components fails.
-/// - [`RendererError::CameraDataNotFound`] if a mapped camera data ID is not found.
-/// - [`RendererError::Backend`] if uploading the projection buffer fails.
 pub fn update_camera_data(ctx: Ctx) -> Result<(), SystemError> {
     let window = get_resource::<Window>(ctx.resources)?;
     let mut backend = get_resource_mut::<ActiveGraphicsBackend>(ctx.resources)?;

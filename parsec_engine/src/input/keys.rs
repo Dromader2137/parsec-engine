@@ -29,12 +29,11 @@ impl Default for Keys {
 }
 
 impl Keys {
-    /// Creates an empty `Keys` store with no keys in any state.
-    pub fn new() -> Keys {
+    pub(super) fn new() -> Keys {
         Keys { pressed: HashSet::new(), down: HashSet::new(), up: HashSet::new() }
     }
 
-    pub(crate) fn process_input_event(&mut self, event: KeyboardInputEvent) {
+    pub(super) fn process_input_event(&mut self, event: KeyboardInputEvent) {
         match event.state {
             KeyState::Pressed => self.press(event.key),
             KeyState::Released => self.lift(event.key),
@@ -65,17 +64,17 @@ impl Keys {
     }
 
     /// Checks if the `key` is pressed.
-    pub fn is_pressed<T: KeyCode>(&self, key: T) -> bool {
+    pub fn pressed<T: KeyCode>(&self, key: T) -> bool {
         self.pressed.contains(&key.into_storage_key_code())
     }
 
     /// Checks if the `key` is down.
-    pub fn is_down<T: KeyCode>(&self, key: T) -> bool {
+    pub fn down<T: KeyCode>(&self, key: T) -> bool {
         self.down.contains(&key.into_storage_key_code())
     }
 
     /// Checks if the `key` is up.
-    pub fn is_up<T: KeyCode>(&self, key: T) -> bool {
+    pub fn up<T: KeyCode>(&self, key: T) -> bool {
         self.up.contains(&key.into_storage_key_code())
     }
 }

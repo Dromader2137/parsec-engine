@@ -73,7 +73,7 @@ impl CommandList {
 #[derive(Debug, thiserror::Error)]
 #[non_exhaustive]
 pub enum CommandListError {
-    /// A backend error occurred.
+    /// An error reported by the graphics backend.
     #[error(transparent)]
     Backend(#[from] BackendError),
 }

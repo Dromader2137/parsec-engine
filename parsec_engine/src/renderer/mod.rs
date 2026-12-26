@@ -2,19 +2,19 @@
 
 use std::{any::type_name, collections::HashMap};
 
-pub mod camera_data;
+mod camera_data;
 pub mod components;
-pub mod depth_image;
-pub mod draw_queue;
+mod depth_image;
+mod draw_queue;
 pub mod graphics_bundle;
-pub mod integrated_image;
-pub mod light_data;
-pub mod material_data;
-pub mod mesh_data;
-pub mod present_image;
-pub mod shadow;
-pub mod sync;
-pub mod transform_data;
+pub(crate) mod integrated_image;
+mod light_data;
+pub(crate) mod material_data;
+pub(crate) mod mesh_data;
+mod present_image;
+mod shadow;
+mod sync;
+mod transform_data;
 
 use sync::{RendererFrameSync, RendererImageSync};
 

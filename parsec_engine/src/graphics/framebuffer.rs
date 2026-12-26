@@ -8,7 +8,7 @@ use crate::{
     math::uvec::Vec2u,
 };
 
-/// An opaque handle identifying a framebuffer in the active graphics backend.
+/// An opaque handle identifying a framebuffer.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct FramebufferHandle {
     id: u32,
@@ -16,8 +16,6 @@ pub struct FramebufferHandle {
 
 impl FramebufferHandle {
     /// Creates a framebuffer handle from a backend-assigned identifier.
-    /// 
-    /// Should only be created by a graphics backend.
     pub fn new(id: u32) -> Self { Self { id } }
 
     /// Returns the backend-assigned identifier for this framebuffer.
@@ -115,7 +113,7 @@ impl FramebufferBuilder {
     }
 }
 
-/// Errors that can occur while building or destroying a framebuffer.
+/// Errors that can occur when working with a framebuffer.
 #[derive(Debug, thiserror::Error)]
 #[non_exhaustive]
 pub enum FramebufferError {

@@ -12,10 +12,10 @@ pub struct ImageHandle {
 }
 
 impl ImageHandle {
-    /// Creates an image handle from a raw backend identifier.
+    /// Creates an image handle from a backend-assigned identifier.
     pub fn new(id: u32) -> Self { Self { id } }
 
-    /// Returns the raw backend identifier of this handle.
+    /// Returns the backend-assigned identifier for this image.
     pub fn id(&self) -> u32 { self.id }
 }
 
@@ -26,14 +26,14 @@ pub struct ImageViewHandle {
 }
 
 impl ImageViewHandle {
-    /// Creates an image view handle from a raw backend identifier.
+    /// Creates an image view handle from a backend-assigned identifier.
     pub fn new(id: u32) -> Self { Self { id } }
 
-    /// Returns the raw backend identifier of this handle.
+    /// Returns the backend-assigned identifier for this image view.
     pub fn id(&self) -> u32 { self.id }
 }
 
-/// A GPU image together with its creation parameters.
+/// A GPU image together with its parameters.
 #[derive(Debug)]
 pub struct Image {
     handle: ImageHandle,
@@ -291,11 +291,11 @@ impl ImageViewBuilder {
     }
 }
 
-/// Errors returned by image and image view operations.
+/// Errors that can occur when working with an image or image view.
 #[derive(Debug, thiserror::Error)]
 #[non_exhaustive]
 pub enum ImageError {
-    /// A backend operation failed.
+    /// An error reported by the graphics backend.
     #[error(transparent)]
     Backend(#[from] BackendError),
     /// No image was provided to an image view builder.

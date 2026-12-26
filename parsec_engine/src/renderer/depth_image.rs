@@ -1,5 +1,3 @@
-//! Module responsible for the renderer depth image resource.
-
 use crate::graphics::{
     ActiveGraphicsBackend,
     image::{
