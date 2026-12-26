@@ -250,24 +250,10 @@ pub fn multiple_tuples(input: TokenStream) -> TokenStream {
 
 /// Derives the `Component` trait for a type.
 ///
-/// # Input
-///
-/// The annotated item's derive input (a struct or enum declaration). Use as
-/// `#[derive(Component)]`; the macro uses the item's identifier and does not
-/// inspect its fields or generic parameters.
-///
-/// # Generated items
-///
 /// Generates `impl Copy`, `impl Clone` (returning `*self`), and
-/// `impl Component` for the annotated type.
+/// `impl Component` for the annotated type. 
 ///
-/// # Compile-time failures
-///
-/// Malformed derive input is rejected by the parser through
-/// `parse_macro_input!`, producing a compile-time error. The generated
-/// implementations fail to compile if the type cannot implement `Copy` (for
-/// example, it has non-`Copy` fields), if it has unsupported generic
-/// parameters, or if `Component` is not in scope.
+/// Because of the above, the type needs to be Copy + Clone.
 #[proc_macro_derive(Component)]
 pub fn derive_component(input: TokenStream) -> TokenStream {
     let input = parse_macro_input!(input as DeriveInput);
