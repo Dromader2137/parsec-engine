@@ -96,8 +96,8 @@ impl Asset for Shader {
             "frag" => Ok(ShaderType::Fragment),
             val => Err(ShaderCookError::InvalidShaderExtension(val.to_string())),
         }?;
-        let code = reinterpret_shader_code(spv.as_binary_u8())?;
-        Ok(CookedShader { shader_type, spirv_compiled_code: code })
+        let code = spv.as_binary();
+        Ok(CookedShader { shader_type, spirv_compiled_code: code.to_vec() })
     }
 
     fn load(
