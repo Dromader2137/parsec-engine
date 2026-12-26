@@ -9,7 +9,6 @@ use std::collections::HashSet;
 
 use crate::math::vec::Vec2f;
 
-/// A mouse movement event.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) enum MouseMovementEvent {
     Position(Vec2f),
@@ -99,7 +98,6 @@ impl Mouse {
         }
     }
 
-    /// Takes an [MouseButtonEvent] and updated `self` accordingly.
     pub(super) fn process_button_event(&mut self, event: MouseButtonEvent) {
         match event.state {
             MouseButtonState::Pressed => self.press(event.button),

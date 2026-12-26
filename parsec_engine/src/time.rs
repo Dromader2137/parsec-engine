@@ -48,8 +48,7 @@ impl Time {
     /// Gets application start time.
     pub fn start_time(&self) -> SystemTime { self.start_time }
 
-    /// Gets current frame time. May differ slightly from [`SystemTime::now()`] if frames takes a
-    /// long time to process.
+    /// Gets the current frame time.
     pub fn current_time(&self) -> SystemTime { self.current_time }
 
     /// Gets the time elapsed since application start, in seconds.

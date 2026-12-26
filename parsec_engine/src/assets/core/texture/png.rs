@@ -1,6 +1,4 @@
-//! Source file handler for importing PNG images as engine textures.
-//!
-//! Decodes PNG source files into RGBA pixel data and cooks them into [`Texture`] assets.
+//! Module responsible for handling PNG texture source files.
 
 use image::EncodableLayout;
 
@@ -10,7 +8,7 @@ use crate::assets::{
     source_file::{AssetExtractContext, AssetSourceFileHandler, UsedAssetExtractContext},
 };
 
-/// Asset source file handler for `.png` files, cooking decoded images into textures.
+/// Asset source file handler for `.png` files.
 pub struct PngFileHandler;
 
 impl AssetSourceFileHandler for PngFileHandler {

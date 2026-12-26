@@ -1,8 +1,4 @@
-//! Source file asset extraction and cooking support.
-//!
-//! This module provides the context passed to source file handlers while
-//! extracting a subresource, the resulting cooked bytes wrapper, and the trait
-//! implemented by source file format handlers.
+//! Module responsible for extracting assets from source files.
 
 use std::{path::Path, time::SystemTime};
 
@@ -32,21 +28,15 @@ impl<'a> AssetExtractContext<'a> {
     /// Returns the asset type name declared for the asset being extracted.
     pub fn asset_type(&self) -> &str { &self.asset_description.asset_type }
 
-    /// Cooks an asset of type `T` from the provided input and serializes it
-    /// together with the source file's modified timestamp.
+    /// Cooks an asset of type `T` from the provided input and serializes it with the source file's modification time.
     ///
     /// # Errors
     ///
-    /// - [`AssetCookError::TypeMismatch`] if `T::ASSET_TYPE` does not match
-    ///   this context's asset type.
-    /// - [`AssetCookError::IO`] if reading the source file's metadata or
-    ///   modification time fails, wrapping [`std::io::Error`].
-    /// - [`AssetCookError::Time`] if the source file's modification time is
-    ///   before the Unix epoch, wrapping [`std::time::SystemTimeError`].
-    /// - [`AssetCookError::Other`] if [`Asset::cook`] fails, wrapping the
-    ///   boxed underlying error.
-    /// - [`AssetCookError::Parse`] if serializing the cooked asset bundle with
-    ///   `postcard` fails, wrapping [`postcard::Error`].
+    /// - [`AssetCookError::TypeMismatch`] if `T::ASSET_TYPE` does not match the context asset type.
+    /// - [`AssetCookError::IO`] if reading the source file metadata fails.
+    /// - [`AssetCookError::Time`] if the modification time is before the Unix epoch.
+    /// - [`AssetCookError::Other`] if [`Asset::cook`] fails.
+    /// - [`AssetCookError::Parse`] if serializing the cooked asset bundle fails.
     pub fn cook_asset<T: Asset>(
         self,
         input: T::Input,
@@ -72,21 +62,5 @@ pub trait AssetSourceFileHandler {
     const EXTENSION: &'static str;
 
     /// Extracts the requested asset from the source file described by `ctx`.
-    ///
-    /// # Errors
-    ///
-    /// - [`AssetCookError::SubresourceNotFound`] if the requested subresource
-    ///   cannot be found or is invalid.
-    /// - [`AssetCookError::IO`] if reading the source file fails or cooking
-    ///   fails to read the source file's metadata or modification time,
-    ///   wrapping [`std::io::Error`].
-    /// - [`AssetCookError::Other`] if parsing the source file or calling
-    ///   [`Asset::cook`] fails, wrapping the boxed underlying error.
-    /// - [`AssetCookError::TypeMismatch`] if the extracted asset's type does
-    ///   not match this context's asset type.
-    /// - [`AssetCookError::Time`] if the source file's modification time is
-    ///   before the Unix epoch, wrapping [`std::time::SystemTimeError`].
-    /// - [`AssetCookError::Parse`] if serializing the cooked asset bundle
-    ///   fails, wrapping [`postcard::Error`].
     fn extract_asset(ctx: AssetExtractContext) -> Result<UsedAssetExtractContext, AssetCookError>;
 }

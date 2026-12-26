@@ -1,8 +1,4 @@
-//! Graphics pipeline definitions, builders, resource layouts, and vertex layouts.
-//!
-//! This module provides handles and wrappers for pipelines and pipeline resource
-//! layouts backed by the active graphics backend, along with the configuration
-//! types used to describe culling, shader stages, and vertex fields.
+//! Module responsible for graphics pipelines and their configuration.
 
 use crate::{
     graphics::{
@@ -56,7 +52,7 @@ impl Pipeline {
     ///
     /// # Errors
     ///
-    /// - Returns [`PipelineError::Backend`] if the backend fails to delete the pipeline.
+    /// - [`PipelineError::Backend`] if the backend fails to delete the pipeline.
     pub fn destroy(self, backend: &mut ActiveGraphicsBackend) -> Result<(), PipelineError> {
         Ok(backend.delete_pipeline(self)?)
     }
@@ -98,37 +94,37 @@ impl PipelineBuilder {
         }
     }
 
-    /// Appends a resource layout handle to this builder and returns it.
+    /// Appends a resource layout handle to the builder.
     pub fn resource_layout(mut self, resource_layout: PipelineResourceLayoutHandle) -> Self {
         self.resource_layouts.push(resource_layout);
         self
     }
 
-    /// Appends all given resource layout handles to this builder and returns it.
+    /// Appends multiple resource layout handles to the builder.
     pub fn resource_layouts(mut self, resource_layouts: &[PipelineResourceLayoutHandle]) -> Self {
         self.resource_layouts.extend_from_slice(resource_layouts);
         self
     }
 
-    /// Sets the vertex shader for this builder and returns it.
+    /// Sets the vertex shader for the builder.
     pub fn vertex_shader(mut self, shader: ShaderHandle) -> Self {
         self.vertex_shader = Some(shader);
         self
     }
 
-    /// Sets the fragment shader for this builder and returns it.
+    /// Sets the fragment shader for the builder.
     pub fn fragment_shader(mut self, shader: ShaderHandle) -> Self {
         self.fragment_shader = Some(shader);
         self
     }
 
-    /// Sets the renderpass for this builder and returns it.
+    /// Sets the renderpass for the builder.
     pub fn renderpass(mut self, renderpass: RenderpassHandle) -> Self {
         self.renderpass = Some(renderpass);
         self
     }
 
-    /// Sets the culling mode in this builder's pipeline options and returns it.
+    /// Sets the culling mode for the builder.
     pub fn cull_mode(mut self, cull_mode: PipelineCullingMode) -> Self {
         self.options.culling_mode = cull_mode;
         self
@@ -138,10 +134,9 @@ impl PipelineBuilder {
     ///
     /// # Errors
     ///
-    /// - Returns [`PipelineError::VertexShaderNotSet`] if no vertex shader was set.
-    /// - Returns [`PipelineError::FragmentShaderNotSet`] if no fragment shader was set.
-    /// - Returns [`PipelineError::RenderpassNotSet`] if no renderpass was set.
-    /// - Returns [`PipelineError::Backend`] if the backend fails to create the pipeline.
+    /// - [`PipelineError::Backend`] if the backend fails to create the pipeline.
+    /// - [`PipelineError::VertexShaderNotSet`], [`PipelineError::FragmentShaderNotSet`], or
+    ///   [`PipelineError::RenderpassNotSet`] if a required pipeline component was not set.
     pub fn build(self, backend: &mut ActiveGraphicsBackend) -> Result<Pipeline, PipelineError> {
         let vs = self.vertex_shader.ok_or(PipelineError::VertexShaderNotSet)?;
         let fs = self.fragment_shader.ok_or(PipelineError::FragmentShaderNotSet)?;
@@ -173,8 +168,7 @@ impl PipelineResourceLayoutHandle {
     ///
     /// # Errors
     ///
-    /// - Returns [`PipelineError::Backend`] if the backend fails to create the pipeline
-    ///   resource.
+    /// - [`PipelineError::Backend`] if the backend fails to create the pipeline resource.
     pub fn create_resource(
         &self,
         backend: &mut ActiveGraphicsBackend,
@@ -207,8 +201,7 @@ impl PipelineResourceLayout {
     ///
     /// # Errors
     ///
-    /// - Returns [`PipelineError::Backend`] if the backend fails to delete the pipeline
-    ///   resource layout.
+    /// - [`PipelineError::Backend`] if the backend fails to delete the pipeline resource layout.
     pub fn destroy(self, backend: &mut ActiveGraphicsBackend) -> Result<(), PipelineError> {
         Ok(backend.delete_pipeline_resource_layout(self)?)
     }
@@ -220,8 +213,7 @@ impl PipelineResourceLayout {
     ///
     /// # Errors
     ///
-    /// - Returns [`PipelineError::Backend`] if the backend fails to create the pipeline
-    ///   resource.
+    /// - [`PipelineError::Backend`] if the backend fails to create the pipeline resource.
     pub fn create_resource(
         &self,
         backend: &mut ActiveGraphicsBackend,
@@ -243,13 +235,13 @@ impl PipelineResourceLayoutBuilder {
     /// Creates a new resource layout builder with no bindings.
     pub fn new() -> Self { Self { bindings: Vec::new() } }
 
-    /// Appends a binding layout to this builder and returns it.
+    /// Appends a binding layout to the builder.
     pub fn binding(mut self, binding: PipelineResourceBindingLayout) -> Self {
         self.bindings.push(binding);
         self
     }
 
-    /// Appends all given binding layouts to this builder and returns it.
+    /// Appends multiple binding layouts to the builder.
     pub fn bindings(mut self, bindings: &[PipelineResourceBindingLayout]) -> Self {
         self.bindings.extend_from_slice(bindings);
         self
@@ -259,8 +251,7 @@ impl PipelineResourceLayoutBuilder {
     ///
     /// # Errors
     ///
-    /// - Returns [`PipelineError::Backend`] if the backend fails to create the pipeline
-    ///   resource layout.
+    /// - [`PipelineError::Backend`] if the backend fails to create the pipeline resource layout.
     pub fn build(
         self,
         backend: &mut ActiveGraphicsBackend,
@@ -304,8 +295,7 @@ impl PipelineResource {
     ///
     /// # Errors
     ///
-    /// - Returns [`PipelineError::Backend`] if the backend fails to delete the pipeline
-    ///   resource.
+    /// - [`PipelineError::Backend`] if the backend fails to delete the pipeline resource.
     pub fn destroy(self, backend: &mut ActiveGraphicsBackend) -> Result<(), PipelineError> {
         Ok(backend.delete_pipeline_resource(self)?)
     }
@@ -314,7 +304,7 @@ impl PipelineResource {
     ///
     /// # Errors
     ///
-    /// - Returns [`PipelineError::Backend`] if the backend fails to bind the buffer.
+    /// - [`PipelineError::Backend`] if the backend fails to bind the buffer.
     pub fn bind_buffer(
         &self,
         backend: &mut ActiveGraphicsBackend,
@@ -328,7 +318,7 @@ impl PipelineResource {
     ///
     /// # Errors
     ///
-    /// - Returns [`PipelineError::Backend`] if the backend fails to bind the sampler.
+    /// - [`PipelineError::Backend`] if the backend fails to bind the sampler.
     pub fn bind_sampler(
         &self,
         backend: &mut ActiveGraphicsBackend,
@@ -438,9 +428,8 @@ impl Vertex for DefaultVertex {
 }
 
 impl DefaultVertex {
-    /// Creates a default vertex from a position, normal, and texture coordinate.
-    ///
-    /// The tangent is initialized to `(0.0, 1.0, 0.0)`.
+    /// Creates a default vertex from a position, normal, and texture coordinate, with a
+    /// tangent of `(0.0, 1.0, 0.0)`.
     pub fn new(pos: Vec3f, nor: Vec3f, uv: Vec2f) -> DefaultVertex {
         DefaultVertex {
             position: [pos.x, pos.y, pos.z],
@@ -483,11 +472,11 @@ impl PipelineOptions {
     }
 }
 
-/// Errors that can occur while creating or using pipeline resources.
+/// Error that can occur when operating on a pipeline.
 #[derive(Debug, thiserror::Error)]
 #[non_exhaustive]
 pub enum PipelineError {
-    /// An error reported by the graphics backend.
+    /// Error reported by the graphics backend.
     #[error(transparent)]
     Backend(#[from] BackendError),
     /// The pipeline builder was missing a vertex shader.

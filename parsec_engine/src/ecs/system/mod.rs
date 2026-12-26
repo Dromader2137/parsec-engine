@@ -63,10 +63,9 @@ impl Systems {
         trigger_vec.push(Box::new(system.into_system()));
     }
 
-    /// Registers an entire [SystemBundle].
+    /// Registers an entire [`SystemBundle`].
     pub fn add_bundle(&mut self, bundle: impl SystemBundle) { bundle.insert(self); }
 
-    /// Executes all the systems registered for trigger `system_type`.
     pub(crate) fn fire_trigger(
         &mut self,
         system_type: SystemTrigger,
@@ -97,13 +96,12 @@ pub trait System: Send + Sync + 'static {
     ///
     /// # Errors
     ///
-    /// - [`SystemError`] if the system logic fails while processing the context,
-    ///   wrapping the underlying error cause.
+    /// - [`SystemError`] if the system logic fails.
     fn run<'a>(&mut self, ctx: Ctx<'a>) -> Result<(), SystemError>;
 }
 
-/// Converts a callable into a [`System`], using `Marker` to select how the
-/// callable's signature is interpreted.
+/// Converts a callable into a [`System`], using `Marker` to select how its signature is
+/// interpreted.
 pub trait IntoSystem<Marker> {
     /// The [`System`] type produced by this conversion.
     type ResultingSystem: System;

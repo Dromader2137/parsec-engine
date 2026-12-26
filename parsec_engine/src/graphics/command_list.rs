@@ -1,8 +1,4 @@
-//! Recording and storage of graphics commands.
-//!
-//! This module defines the [`Command`] enum representing individual graphics
-//! operations, the [`CommandList`] container that records them, and the
-//! associated [`CommandListError`] error type.
+//! Module responsible for recording graphics commands.
 
 use crate::{
     graphics::{

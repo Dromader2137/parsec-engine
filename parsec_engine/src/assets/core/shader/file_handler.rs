@@ -1,7 +1,4 @@
-//! Asset source file handlers for shader files.
-//!
-//! Provides handlers that cook vertex shader (`.vert`) and fragment shader (`.frag`)
-//! source files into `Shader` assets.
+//! Module responsible for handling shader source files.
 
 use crate::assets::{
     core::shader::{InputShader, Shader},

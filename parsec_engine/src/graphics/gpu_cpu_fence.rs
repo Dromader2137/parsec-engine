@@ -1,7 +1,4 @@
-//! GPU-to-CPU fence handles and their error type.
-//!
-//! A [`GpuCpuFence`] identifies a synchronization point that the GPU signals and
-//! the CPU can observe to determine when preceding GPU work has completed.
+//! Module responsible for defining GPU-to-CPU fences.
 
 use crate::graphics::backend::BackendError;
 

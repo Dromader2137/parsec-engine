@@ -1,4 +1,4 @@
-//! Mesh renderer component for associating renderable geometry and materials with entities.
+//! Module responsible for defining the mesh renderer component.
 
 use crate::{
     assets::{
@@ -8,7 +8,7 @@ use crate::{
     ecs::world::component::Component,
 };
 
-/// ECS component that renders a mesh using a material.
+/// ECS component that renders a mesh with a material.
 #[derive(Debug, Component)]
 pub struct MeshRenderer {
     /// Handle to the mesh asset to render.
@@ -18,7 +18,7 @@ pub struct MeshRenderer {
 }
 
 impl MeshRenderer {
-    /// Creates a new `MeshRenderer` from the given mesh and material handles.
+    /// Creates a mesh renderer with the given mesh and material handles.
     pub fn new(mesh: AssetHandle<Mesh>, material: AssetHandle<Material>) -> MeshRenderer {
         MeshRenderer { mesh, material }
     }

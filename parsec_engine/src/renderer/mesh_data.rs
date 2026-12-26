@@ -1,7 +1,4 @@
-//! GPU mesh buffer storage and draw-command recording helpers.
-//!
-//! Provides [`MeshBuffer`] for owning vertex and index buffers on the graphics
-//! backend and [`MeshData`] for associating a mesh buffer with an identifier.
+//! Module responsible for mesh GPU buffer storage and draw command recording.
 
 use std::marker::PhantomData;
 
@@ -29,12 +26,7 @@ impl<V: Vertex> MeshBuffer<V> {
     ///
     /// # Errors
     ///
-    /// - [`BufferError::Backend`]: returned when the graphics backend fails to
-    ///   create the vertex buffer, wrapping the underlying
-    ///   [`BackendError`](crate::graphics::backend::BackendError).
-    /// - [`BufferError::Backend`]: returned when the graphics backend fails to
-    ///   create the index buffer, wrapping the underlying
-    ///   [`BackendError`](crate::graphics::backend::BackendError).
+    /// - [`BufferError::Backend`] if creating the vertex or index buffer fails.
     pub fn new(
         backend: &mut ActiveGraphicsBackend,
         vertices: &[V],
@@ -64,8 +56,7 @@ impl<V: Vertex> MeshBuffer<V> {
         command_list.cmd(Command::DrawIndexed(self.len, 1, 0, 0, 0));
     }
 
-    /// Records commands to bind this mesh's buffers and draw it
-    /// `instance_count` times.
+    /// Records commands to bind this mesh's buffers and draw it `instance_count` times.
     pub fn record_draw_commands_instanced(
         &self,
         command_list: &mut CommandList,
@@ -86,16 +77,11 @@ pub struct MeshData<V: Vertex> {
 
 create_counter! {ID_COUNTER}
 impl<V: Vertex> MeshData<V> {
-    /// Creates new mesh data with a freshly assigned identifier and GPU buffers.
+    /// Creates new mesh data with a fresh identifier and GPU buffers.
     ///
     /// # Errors
     ///
-    /// - [`BufferError::Backend`]: returned when [`MeshBuffer::new`] fails to
-    ///   create the vertex buffer on `backend`, wrapping the underlying
-    ///   [`BackendError`](crate::graphics::backend::BackendError).
-    /// - [`BufferError::Backend`]: returned when [`MeshBuffer::new`] fails to
-    ///   create the index buffer on `backend`, wrapping the underlying
-    ///   [`BackendError`](crate::graphics::backend::BackendError).
+    /// - [`BufferError::Backend`] if creating the vertex or index buffer fails.
     pub fn new(
         backend: &mut ActiveGraphicsBackend,
         vertices: &[V],
@@ -110,8 +96,7 @@ impl<V: Vertex> MeshData<V> {
         self.buffer.record_draw_commands(command_list);
     }
 
-    /// Records commands to bind this mesh's buffers and draw it
-    /// `instance_count` times.
+    /// Records commands to bind this mesh's buffers and draw it `instance_count` times.
     pub fn record_commands_instanced(&self, command_list: &mut CommandList, instance_count: u32) {
         self.buffer.record_draw_commands_instanced(command_list, instance_count);
     }

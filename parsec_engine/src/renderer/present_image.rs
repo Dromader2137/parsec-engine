@@ -1,8 +1,4 @@
-//! Presentation image wrapper and its image view lifecycle.
-//!
-//! Provides [`PresentImage`], which pairs an [`ImageHandle`] with an
-//! [`ImageView`] used to present the image, and supports recreating that view
-//! when the underlying image changes.
+//! Module responsible for the renderer presentation image.
 
 use crate::graphics::{
     ActiveGraphicsBackend,
@@ -21,8 +17,7 @@ impl PresentImage {
     ///
     /// # Errors
     ///
-    /// - [`ImageError::Backend`] if the backend fails to create the image view
-    ///   for `image_handle`.
+    /// - [`ImageError::Backend`] if creating the image view fails.
     pub fn new(
         backend: &mut ActiveGraphicsBackend,
         image_handle: ImageHandle,
@@ -33,17 +28,11 @@ impl PresentImage {
 
     /// Recreates the image view for a new image and destroys the previous view.
     ///
-    /// The new view is created before the previous view is destroyed. If
-    /// destroying the previous view fails, the handle has already been swapped
-    /// on `self` but `image_handle` is not stored, so the image handle remains
-    /// the previous one.
+    /// The new view is created before the previous view is destroyed.
     ///
     /// # Errors
     ///
-    /// - [`ImageError::Backend`] if the backend fails to create the new image
-    ///   view.
-    /// - [`ImageError::Backend`] if the backend fails to destroy the previous
-    ///   image view.
+    /// - [`ImageError::Backend`] if creating the new image view or destroying the previous view fails.
     pub fn recreate(
         &mut self,
         backend: &mut ActiveGraphicsBackend,

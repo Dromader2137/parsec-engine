@@ -1,4 +1,4 @@
-//! Integer vector types.
+//! Module responsible for integer vector types.
 
 use std::ops::{Add, AddAssign, Div, DivAssign, Mul, MulAssign, Sub, SubAssign};
 
@@ -28,20 +28,10 @@ pub struct Vec3i {
 
 impl Add for Vec2i {
     type Output = Vec2i;
-    /// Adds two vectors component-wise.
-    ///
-    /// # Panics
-    ///
-    /// Panics on `i32` addition overflow when overflow checks are enabled.
     fn add(self, rhs: Self) -> Self::Output { Vec2i::new(self.x + rhs.x, self.y + rhs.y) }
 }
 
 impl AddAssign for Vec2i {
-    /// Adds `rhs` component-wise to this vector.
-    ///
-    /// # Panics
-    ///
-    /// Panics on `i32` addition overflow when overflow checks are enabled.
     fn add_assign(&mut self, rhs: Self) {
         self.x += rhs.x;
         self.y += rhs.y;
@@ -50,22 +40,12 @@ impl AddAssign for Vec2i {
 
 impl Add for Vec3i {
     type Output = Vec3i;
-    /// Adds two vectors component-wise.
-    ///
-    /// # Panics
-    ///
-    /// Panics on `i32` addition overflow when overflow checks are enabled.
     fn add(self, rhs: Self) -> Self::Output {
         Vec3i::new(self.x + rhs.x, self.y + rhs.y, self.z + rhs.z)
     }
 }
 
 impl AddAssign for Vec3i {
-    /// Adds `rhs` component-wise to this vector.
-    ///
-    /// # Panics
-    ///
-    /// Panics on `i32` addition overflow when overflow checks are enabled.
     fn add_assign(&mut self, rhs: Self) {
         self.x += rhs.x;
         self.y += rhs.y;
@@ -75,32 +55,15 @@ impl AddAssign for Vec3i {
 
 impl Div for Vec2i {
     type Output = Vec2i;
-    /// Divides this vector component-wise by `rhs`.
-    ///
-    /// # Panics
-    ///
-    /// Panics if any component of `rhs` is zero, or on overflow when dividing
-    /// `i32::MIN` by `-1`.
     fn div(self, rhs: Self) -> Self::Output { Vec2i::new(self.x / rhs.x, self.y / rhs.y) }
 }
 
 impl Div<i32> for Vec2i {
     type Output = Vec2i;
-    /// Divides each component of this vector by the scalar `rhs`.
-    ///
-    /// # Panics
-    ///
-    /// Panics if `rhs` is zero, or on overflow when dividing `i32::MIN` by `-1`.
     fn div(self, rhs: i32) -> Self::Output { Vec2i::new(self.x / rhs, self.y / rhs) }
 }
 
 impl DivAssign for Vec2i {
-    /// Divides this vector component-wise by `rhs`.
-    ///
-    /// # Panics
-    ///
-    /// Panics if any component of `rhs` is zero, or on overflow when dividing
-    /// `i32::MIN` by `-1`.
     fn div_assign(&mut self, rhs: Self) {
         self.x /= rhs.x;
         self.y /= rhs.y;
@@ -108,11 +71,6 @@ impl DivAssign for Vec2i {
 }
 
 impl DivAssign<i32> for Vec2i {
-    /// Divides each component of this vector by the scalar `rhs`.
-    ///
-    /// # Panics
-    ///
-    /// Panics if `rhs` is zero, or on overflow when dividing `i32::MIN` by `-1`.
     fn div_assign(&mut self, rhs: i32) {
         self.x /= rhs;
         self.y /= rhs;
@@ -121,12 +79,6 @@ impl DivAssign<i32> for Vec2i {
 
 impl Div for Vec3i {
     type Output = Vec3i;
-    /// Divides this vector component-wise by `rhs`.
-    ///
-    /// # Panics
-    ///
-    /// Panics if any component of `rhs` is zero, or on overflow when dividing
-    /// `i32::MIN` by `-1`.
     fn div(self, rhs: Self) -> Self::Output {
         Vec3i::new(self.x / rhs.x, self.y / rhs.y, self.z / rhs.z)
     }
@@ -134,21 +86,10 @@ impl Div for Vec3i {
 
 impl Div<i32> for Vec3i {
     type Output = Vec3i;
-    /// Divides each component of this vector by the scalar `rhs`.
-    ///
-    /// # Panics
-    ///
-    /// Panics if `rhs` is zero, or on overflow when dividing `i32::MIN` by `-1`.
     fn div(self, rhs: i32) -> Self::Output { Vec3i::new(self.x / rhs, self.y / rhs, self.z / rhs) }
 }
 
 impl DivAssign for Vec3i {
-    /// Divides this vector component-wise by `rhs`.
-    ///
-    /// # Panics
-    ///
-    /// Panics if any component of `rhs` is zero, or on overflow when dividing
-    /// `i32::MIN` by `-1`.
     fn div_assign(&mut self, rhs: Self) {
         self.x /= rhs.x;
         self.y /= rhs.y;
@@ -157,11 +98,6 @@ impl DivAssign for Vec3i {
 }
 
 impl DivAssign<i32> for Vec3i {
-    /// Divides each component of this vector by the scalar `rhs`.
-    ///
-    /// # Panics
-    ///
-    /// Panics if `rhs` is zero, or on overflow when dividing `i32::MIN` by `-1`.
     fn div_assign(&mut self, rhs: i32) {
         self.x /= rhs;
         self.y /= rhs;
@@ -171,20 +107,10 @@ impl DivAssign<i32> for Vec3i {
 
 impl Mul<i32> for Vec2i {
     type Output = Vec2i;
-    /// Multiplies each component of this vector by the scalar `rhs`.
-    ///
-    /// # Panics
-    ///
-    /// Panics on `i32` multiplication overflow when overflow checks are enabled.
     fn mul(self, rhs: i32) -> Self::Output { Vec2i::new(self.x * rhs, self.y * rhs) }
 }
 
 impl MulAssign for Vec2i {
-    /// Multiplies this vector component-wise by `rhs`.
-    ///
-    /// # Panics
-    ///
-    /// Panics on `i32` multiplication overflow when overflow checks are enabled.
     fn mul_assign(&mut self, rhs: Self) {
         self.x *= rhs.x;
         self.y *= rhs.y;
@@ -192,11 +118,6 @@ impl MulAssign for Vec2i {
 }
 
 impl MulAssign<i32> for Vec2i {
-    /// Multiplies each component of this vector by the scalar `rhs`.
-    ///
-    /// # Panics
-    ///
-    /// Panics on `i32` multiplication overflow when overflow checks are enabled.
     fn mul_assign(&mut self, rhs: i32) {
         self.x *= rhs;
         self.y *= rhs;
@@ -205,11 +126,6 @@ impl MulAssign<i32> for Vec2i {
 
 impl Mul for Vec3i {
     type Output = Vec3i;
-    /// Multiplies two vectors component-wise.
-    ///
-    /// # Panics
-    ///
-    /// Panics on `i32` multiplication overflow when overflow checks are enabled.
     fn mul(self, rhs: Self) -> Self::Output {
         Vec3i::new(self.x * rhs.x, self.y * rhs.y, self.z * rhs.z)
     }
@@ -217,20 +133,10 @@ impl Mul for Vec3i {
 
 impl Mul<i32> for Vec3i {
     type Output = Vec3i;
-    /// Multiplies each component of this vector by the scalar `rhs`.
-    ///
-    /// # Panics
-    ///
-    /// Panics on `i32` multiplication overflow when overflow checks are enabled.
     fn mul(self, rhs: i32) -> Self::Output { Vec3i::new(self.x * rhs, self.y * rhs, self.z * rhs) }
 }
 
 impl MulAssign for Vec3i {
-    /// Multiplies this vector component-wise by `rhs`.
-    ///
-    /// # Panics
-    ///
-    /// Panics on `i32` multiplication overflow when overflow checks are enabled.
     fn mul_assign(&mut self, rhs: Self) {
         self.x *= rhs.x;
         self.y *= rhs.y;
@@ -239,11 +145,6 @@ impl MulAssign for Vec3i {
 }
 
 impl MulAssign<i32> for Vec3i {
-    /// Multiplies each component of this vector by the scalar `rhs`.
-    ///
-    /// # Panics
-    ///
-    /// Panics on `i32` multiplication overflow when overflow checks are enabled.
     fn mul_assign(&mut self, rhs: i32) {
         self.x *= rhs;
         self.y *= rhs;
@@ -253,20 +154,10 @@ impl MulAssign<i32> for Vec3i {
 
 impl Sub for Vec2i {
     type Output = Vec2i;
-    /// Subtracts two vectors component-wise.
-    ///
-    /// # Panics
-    ///
-    /// Panics on `i32` subtraction overflow when overflow checks are enabled.
     fn sub(self, rhs: Self) -> Self::Output { Vec2i::new(self.x - rhs.x, self.y - rhs.y) }
 }
 
 impl SubAssign for Vec2i {
-    /// Subtracts `rhs` component-wise from this vector.
-    ///
-    /// # Panics
-    ///
-    /// Panics on `i32` subtraction overflow when overflow checks are enabled.
     fn sub_assign(&mut self, rhs: Self) {
         self.x -= rhs.x;
         self.y -= rhs.y;
@@ -275,22 +166,12 @@ impl SubAssign for Vec2i {
 
 impl Sub for Vec3i {
     type Output = Vec3i;
-    /// Subtracts two vectors component-wise.
-    ///
-    /// # Panics
-    ///
-    /// Panics on `i32` subtraction overflow when overflow checks are enabled.
     fn sub(self, rhs: Self) -> Self::Output {
         Vec3i::new(self.x - rhs.x, self.y - rhs.y, self.z - rhs.z)
     }
 }
 
 impl SubAssign for Vec3i {
-    /// Subtracts `rhs` component-wise from this vector.
-    ///
-    /// # Panics
-    ///
-    /// Panics on `i32` subtraction overflow when overflow checks are enabled.
     fn sub_assign(&mut self, rhs: Self) {
         self.x -= rhs.x;
         self.y -= rhs.y;
@@ -319,24 +200,21 @@ impl Vec2i {
     ///
     /// # Panics
     ///
-    /// Panics on `i32` multiplication overflow (when overflow checks are enabled) or
-    /// addition overflow when summing the component products.
+    /// - Panics if the component multiplications or their sum overflow.
     pub fn dot(&mut self, vec: Vec2i) -> i32 { self.x * vec.x + self.y * vec.y }
 
     /// Computes the 2D cross product (z component of the 3D cross product) with `vec`.
     ///
     /// # Panics
     ///
-    /// Panics on `i32` multiplication overflow (when overflow checks are enabled) or
-    /// subtraction overflow when subtracting the component products.
+    /// - Panics if the component multiplications or their difference overflow.
     pub fn cross(&mut self, vec: Vec2i) -> i32 { (self.x * vec.y) - (self.y * vec.x) }
 
-    /// Computes the squared length (magnitude squared) of this vector.
+    /// Computes the squared length of this vector.
     ///
     /// # Panics
     ///
-    /// Panics on `i32` multiplication overflow (when overflow checks are enabled) or
-    /// addition overflow when summing the squared components.
+    /// - Panics if the squared components or their sum overflow.
     pub fn length_sqr(&mut self) -> i32 { self.x * self.x + self.y * self.y }
 }
 
@@ -365,16 +243,14 @@ impl Vec3i {
     ///
     /// # Panics
     ///
-    /// Panics on `i32` multiplication overflow (when overflow checks are enabled) or
-    /// addition overflow when summing the component products.
+    /// - Panics if the component multiplications or their sum overflow.
     pub fn dot(&mut self, vec: Vec3i) -> i32 { self.x * vec.x + self.y * vec.y + self.z * vec.z }
 
     /// Computes the 3D cross product of this vector and `vec`.
     ///
     /// # Panics
     ///
-    /// Panics on `i32` multiplication overflow (when overflow checks are enabled) or
-    /// subtraction overflow when subtracting the component products.
+    /// - Panics if the component multiplications or their difference overflow.
     pub fn cross(&mut self, vec: Vec3i) -> Vec3i {
         Vec3i {
             x: (self.y * vec.z) - (self.z * vec.y),
@@ -383,11 +259,10 @@ impl Vec3i {
         }
     }
 
-    /// Computes the squared length (magnitude squared) of this vector.
+    /// Computes the squared length of this vector.
     ///
     /// # Panics
     ///
-    /// Panics on `i32` multiplication overflow (when overflow checks are enabled) or
-    /// addition overflow when summing the squared components.
+    /// - Panics if the squared components or their sum overflow.
     pub fn length_sqr(&mut self) -> i32 { self.x * self.x + self.y * self.y + self.z * self.z }
 }

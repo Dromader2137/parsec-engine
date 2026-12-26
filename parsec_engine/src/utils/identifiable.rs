@@ -1,8 +1,4 @@
-//! Utilities for storing and retrieving values by a stable identifier.
-//!
-//! This module provides the [`Identifiable`] trait, which associates a value
-//! with an [`IdType`], and [`IdStore`], a map-backed collection that indexes
-//! values by their identifier.
+//! Module responsible for storing and retrieving values by a stable identifier.
 
 use std::collections::{
     HashMap,
@@ -30,9 +26,8 @@ impl<T: Identifiable> IdStore<T> {
     /// Creates a new, empty [`IdStore`].
     pub fn new() -> IdStore<T> { IdStore { elements: HashMap::new() } }
 
-    /// Inserts `value` into the store and returns its identifier.
-    ///
-    /// If a value with the same identifier already exists, it is replaced.
+    /// Inserts `value` into the store and returns its identifier, replacing any existing value
+    /// with the same identifier.
     pub fn push(&mut self, value: T) -> IdType {
         let id = value.id();
         self.elements.insert(value.id(), value);

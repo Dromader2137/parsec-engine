@@ -1,10 +1,4 @@
-//! GPU transform data management for renderer entities.
-//!
-//! This module defines [`TransformData`], which stores per-transform matrices
-//! and their GPU uniform buffers and pipeline resources, along with
-//! [`TransformDataManager`] for mapping transform components to stored data.
-//! It also provides systems to create and synchronize transform data from the
-//! ECS world.
+//! Module responsible for managing per-transform GPU data.
 
 use std::collections::HashMap;
 
@@ -64,18 +58,12 @@ pub struct TransformDataManager {
 
 create_counter! {ID_COUNTER}
 impl TransformData {
-    /// Creates transform data and its GPU buffers and pipeline resources from
-    /// the given position, scale, and rotation.
+    /// Creates transform data and its GPU buffers and pipeline resources.
     ///
     /// # Errors
     ///
-    /// - [`RendererError::Buffer`] wrapping
-    ///   [`BufferError::Backend`](crate::graphics::buffer::BufferError::Backend) if creating the
-    ///   translation, scale, rotation, or look-at uniform buffer fails.
-    /// - [`RendererError::Pipeline`] wrapping
-    ///   [`PipelineError::Backend`](crate::graphics::pipeline::PipelineError::Backend) if creating
-    ///   the model or look-at pipeline resource layout or pipeline resource, or binding a buffer
-    ///   to either resource, fails.
+    /// - [`RendererError::Buffer`] if creating a uniform buffer fails.
+    /// - [`RendererError::Pipeline`] if creating or binding a pipeline resource fails.
     pub fn new(
         backend: &mut ActiveGraphicsBackend,
         position: Vec3f,
@@ -171,17 +159,12 @@ impl TransformData {
         Ok(())
     }
 
-    /// Destroys this transform data's buffers, pipeline resources, and resource
-    /// layouts on the given backend.
+    /// Destroys this transform data's buffers, pipeline resources, and resource layouts.
     ///
     /// # Errors
     ///
-    /// - [`RendererError::Buffer`] wrapping
-    ///   [`BufferError::Backend`](crate::graphics::buffer::BufferError::Backend) if destroying any
-    ///   of the transform's uniform buffers fails.
-    /// - [`RendererError::Pipeline`] wrapping
-    ///   [`PipelineError::Backend`](crate::graphics::pipeline::PipelineError::Backend) if
-    ///   destroying the model or look-at pipeline resource or pipeline resource layout fails.
+    /// - [`RendererError::Buffer`] if destroying a uniform buffer fails.
+    /// - [`RendererError::Pipeline`] if destroying a pipeline resource or layout fails.
     pub fn destroy(self, backend: &mut ActiveGraphicsBackend) -> Result<(), RendererError> {
         self.translation_buffer.destroy(backend)?;
         self.scale_buffer.destroy(backend)?;
@@ -199,18 +182,13 @@ impl Identifiable for TransformData {
     fn id(&self) -> IdType { self.transform_data_id }
 }
 
-/// Creates [`TransformData`] for each transform component that does not yet
-/// have an associated entry and records the mapping in [`TransformDataManager`].
+/// Creates [`TransformData`] for transform components that do not have it yet.
 ///
 /// # Errors
 ///
-/// - [`SystemError`] wrapping [`RendererError::ResourceNotFound`] if accessing the graphics
-///   backend, transform data store, or transform data manager resource fails because it is
-///   missing or already borrowed.
-/// - [`SystemError`] wrapping [`RendererError::World`] if querying transform components fails.
-/// - [`SystemError`] wrapping [`RendererError::Buffer`] if creating a uniform buffer fails.
-/// - [`SystemError`] wrapping [`RendererError::Pipeline`] if creating a pipeline resource layout
-///   or pipeline resource, or binding a buffer, fails.
+/// - [`RendererError::ResourceNotFound`] if a required ECS resource is missing or already borrowed.
+/// - [`RendererError::World`] if querying transform components fails.
+/// - [`RendererError::Buffer`] or [`RendererError::Pipeline`] if creating transform data fails.
 pub fn add_transform_data(ctx: Ctx) -> Result<(), SystemError> {
     let mut backend = get_resource_mut::<ActiveGraphicsBackend>(ctx.resources)?;
     let mut transforms_data = get_resource_mut::<IdStore<TransformData>>(ctx.resources)?;
@@ -234,18 +212,14 @@ pub fn add_transform_data(ctx: Ctx) -> Result<(), SystemError> {
     Ok(())
 }
 
-/// Updates the matrices, buffers, and resources of each managed transform
-/// from the current transform component values.
+/// Updates the matrices and buffers of each managed transform.
 ///
 /// # Errors
 ///
-/// - [`SystemError`] wrapping [`RendererError::ResourceNotFound`] if accessing the graphics
-///   backend, transform data store, or transform data manager resource fails because it is
-///   missing or already borrowed.
-/// - [`SystemError`] wrapping [`RendererError::World`] if querying transform components fails.
-/// - [`SystemError`] wrapping [`RendererError::TransformDataNotFound`] if a transform's mapped
-///   transform data ID is not found in the transform data store.
-/// - [`SystemError`] wrapping [`RendererError::Backend`] if updating any uniform buffer fails.
+/// - [`RendererError::ResourceNotFound`] if a required ECS resource is missing or already borrowed.
+/// - [`RendererError::World`] if querying transform components fails.
+/// - [`RendererError::TransformDataNotFound`] if a mapped transform data ID is not found.
+/// - [`RendererError::Backend`] if updating a uniform buffer fails.
 pub fn update_transform_data(ctx: Ctx) -> Result<(), SystemError> {
     let mut backend = get_resource_mut::<ActiveGraphicsBackend>(ctx.resources)?;
     let mut transforms_data = get_resource_mut::<IdStore<TransformData>>(ctx.resources)?;

@@ -1,4 +1,4 @@
-//! Vector types.
+//! Module responsible for floating-point vector types.
 
 use std::ops::{Add, AddAssign, Div, DivAssign, Mul, MulAssign, Sub, SubAssign};
 
@@ -567,7 +567,7 @@ impl Vec4f {
     /// Computes the Euclidean length of the `x`, `y`, and `z` components.
     pub fn length_xyz(&mut self) -> f32 { self.length_sqr_xyz().sqrt() }
 
-    /// Returns a vector whose `x`, `y`, and `z` components are normalized and whose `w` component is unchanged.
+    /// Returns a vector with normalized `x`, `y`, and `z` components and an unchanged `w` component.
     pub fn normalize_xyz(&mut self) -> Vec4f {
         let len = self.length_xyz();
         Vec4f { x: self.x / len, y: self.y / len, z: self.z / len, w: self.w }

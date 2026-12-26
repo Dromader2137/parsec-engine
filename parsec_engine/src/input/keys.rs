@@ -4,7 +4,6 @@ use std::collections::HashSet;
 
 use crate::input::key::{KeyCode, KeyState, StorageKeyCode};
 
-/// A keybord input event.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct KeyboardInputEvent {
     key: StorageKeyCode,
@@ -35,7 +34,6 @@ impl Keys {
         Keys { pressed: HashSet::new(), down: HashSet::new(), up: HashSet::new() }
     }
 
-    /// Takes an [KeyboardInputEvent] and updated `self` accordingly.
     pub(crate) fn process_input_event(&mut self, event: KeyboardInputEvent) {
         match event.state {
             KeyState::Pressed => self.press(event.key),
@@ -55,13 +53,11 @@ impl Keys {
         self.up.insert(key);
     }
 
-    /// Clears pressed and up state.
     pub(super) fn clear(&mut self) {
         self.pressed.clear();
         self.up.clear();
     }
 
-    /// Clears all keys state.
     pub(super) fn clear_all(&mut self) {
         self.pressed.clear();
         self.down.clear();

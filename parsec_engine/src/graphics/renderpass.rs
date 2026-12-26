@@ -1,9 +1,4 @@
-//! Renderpass configuration and lifecycle types.
-//!
-//! A renderpass describes the sequence of attachments used during rendering,
-//! including their load/store behavior and clear values. This module provides
-//! [`RenderpassBuilder`] for constructing renderpasses and [`Renderpass`] for
-//! managing their backend lifecycle.
+//! Module responsible for renderpasses.
 
 use crate::graphics::{ActiveGraphicsBackend, backend::BackendError, image::ImageFormat};
 
@@ -14,9 +9,9 @@ pub struct RenderpassHandle {
 }
 
 impl RenderpassHandle {
-    /// Creates a new handle from the given raw identifier.
+    /// Creates a renderpass handle with the given identifier.
     pub fn new(id: u32) -> Self { Self { id } }
-    /// Returns the raw identifier of this handle.
+    /// Returns the underlying identifier of this handle.
     pub fn id(&self) -> u32 { self.id }
 }
 
@@ -32,20 +27,18 @@ impl Renderpass {
         Self { handle, attachments }
     }
 
-    /// Returns the opaque handle of this renderpass.
+    /// Returns the handle identifying this renderpass.
     pub fn handle(&self) -> RenderpassHandle { self.handle }
-    /// Returns the raw identifier of this renderpass.
+    /// Returns the underlying identifier of this renderpass.
     pub fn id(&self) -> u32 { self.handle.id }
-    /// Returns the slice of attachments configured for this renderpass.
+    /// Returns the attachments configured for this renderpass.
     pub fn attachments(&self) -> &[RenderpassAttachment] { &self.attachments }
 
-    /// Destroys this renderpass, releasing its backend resources.
+    /// Destroys this renderpass on the given graphics backend.
     ///
     /// # Errors
     ///
-    /// - [`RenderpassError::Backend`] if the backend fails to delete the
-    ///   renderpass, wrapping a [`BackendError`] when the renderpass is not
-    ///   found or cannot be destroyed.
+    /// - [`RenderpassError::Backend`] if the backend fails to delete the renderpass.
     pub fn destroy(self, backend: &mut ActiveGraphicsBackend) -> Result<(), RenderpassError> {
         Ok(backend.delete_renderpass(self)?)
     }
@@ -64,21 +57,17 @@ impl RenderpassBuilder {
     /// Creates an empty renderpass builder with no attachments.
     pub fn new() -> Self { Self { attachments: Vec::new() } }
 
-    /// Appends an attachment to the renderpass configuration and returns the
-    /// builder.
+    /// Appends an attachment to the builder.
     pub fn attachment(mut self, attachment: RenderpassAttachment) -> Self {
         self.attachments.push(attachment);
         self
     }
 
-    /// Builds the renderpass with the configured attachments on the given
-    /// backend.
+    /// Builds the renderpass on the given graphics backend.
     ///
     /// # Errors
     ///
-    /// - [`RenderpassError::Backend`] if the backend fails to create the
-    ///   renderpass, wrapping a [`BackendError`] when renderpass creation fails
-    ///   in the backend.
+    /// - [`RenderpassError::Backend`] if the backend fails to create the renderpass.
     pub fn build(self, backend: &mut ActiveGraphicsBackend) -> Result<Renderpass, RenderpassError> {
         let handle = backend.create_renderpass(&self.attachments)?;
         Ok(Renderpass::new(handle, self.attachments))
@@ -101,8 +90,7 @@ pub enum RenderpassAttachmentLoadOp {
     Load,
     /// Clears the attachment to its configured clear value.
     Clear,
-    /// Does not preserve the existing contents; the attachment is treated as
-    /// undefined after loading.
+    /// Discards existing contents and leaves the attachment undefined after loading.
     DontCare,
 }
 
@@ -111,7 +99,7 @@ pub enum RenderpassAttachmentLoadOp {
 pub enum RenderpassAttachmentStoreOp {
     /// Stores the attachment contents for later use.
     Store,
-    /// Does not store the attachment contents; the result is undefined.
+    /// Does not store the attachment contents.
     DontCare,
 }
 
@@ -139,11 +127,11 @@ pub struct RenderpassAttachment {
     pub clear_value: RenderpassClearValue,
 }
 
-/// An error that can occur during renderpass operations.
+/// Error that can occur when operating on a renderpass.
 #[derive(Debug, thiserror::Error)]
 #[non_exhaustive]
 pub enum RenderpassError {
-    /// An error returned by the graphics backend.
+    /// Error reported by the graphics backend.
     #[error(transparent)]
     Backend(#[from] BackendError),
 }

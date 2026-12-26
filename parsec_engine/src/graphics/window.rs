@@ -16,20 +16,20 @@ pub struct Window {
     cursor_visibility: bool,
 }
 
-/// Errors that can occur when creating or manipulating a [`Window`].
+/// Error that can occur when operating on a [`Window`].
 #[derive(Debug, thiserror::Error)]
 #[non_exhaustive]
 pub enum WindowError {
-    /// The window could not be created.
+    /// Failed to create the window.
     #[error("Failed to create window: {0}")]
     CreationError(winit::error::OsError),
-    /// The cursor position could not be set.
+    /// Failed to set the cursor position.
     #[error("Failed to set cursor position: {0}")]
     SetCursorPositionError(winit::error::ExternalError),
-    /// The cursor grab mode could not be set.
+    /// Failed to set the cursor grab mode.
     #[error("Failed to set cursor grab mode: {0}")]
     SetCursorModeError(winit::error::ExternalError),
-    /// The cursor visibility could not be set.
+    /// Failed to set the cursor visibility.
     #[error("Failed to set cursor visibility: {0}")]
     SetCursorVisibilityError(winit::error::ExternalError),
 }
@@ -40,8 +40,7 @@ impl Window {
     ///
     /// # Errors
     ///
-    /// - [`WindowError::CreationError`] if the event loop's window backend fails
-    ///   to create the window.
+    /// - [`WindowError::CreationError`] if the window cannot be created.
     pub fn new(
         event_loop: &winit::event_loop::ActiveEventLoop,
         name: &str,
@@ -81,8 +80,7 @@ impl Window {
     /// Returns the height of the window in physical pixels.
     pub fn height(&self) -> u32 { self.size().y }
 
-    /// Returns the window's width divided by its height, or `1.0` when the
-    /// height is zero.
+    /// Returns the window's width divided by its height, or `1.0` when the height is zero.
     pub fn aspect_ratio(&self) -> f32 {
         if self.height() == 0 {
             return 1.0;
@@ -106,8 +104,7 @@ impl Window {
     ///
     /// # Errors
     ///
-    /// - [`WindowError::SetCursorModeError`] if the windowing backend rejects the
-    ///   new cursor grab mode.
+    /// - [`WindowError::SetCursorModeError`] if the cursor grab mode cannot be set.
     pub fn toggle_cursor_lock(&mut self) -> Result<(), WindowError> {
         let new_mode = match self.cursor_mode {
             winit::window::CursorGrabMode::None => winit::window::CursorGrabMode::Locked,
@@ -124,8 +121,7 @@ impl Window {
     ///
     /// # Errors
     ///
-    /// - [`WindowError::SetCursorPositionError`] if the windowing backend cannot
-    ///   set the cursor position.
+    /// - [`WindowError::SetCursorPositionError`] if the cursor position cannot be set.
     pub fn set_cursor_position(&self, position: Vec2f) -> Result<(), WindowError> {
         self.window
             .set_cursor_position(winit::dpi::LogicalPosition::new(position.x, position.y))
@@ -136,8 +132,7 @@ impl Window {
     ///
     /// # Errors
     ///
-    /// - [`winit::raw_window_handle::HandleError`] if the underlying windowing
-    ///   backend cannot provide a display handle.
+    /// - [`winit::raw_window_handle::HandleError`] if the display handle cannot be acquired.
     pub fn raw_display_handle(
         &self,
     ) -> Result<winit::raw_window_handle::DisplayHandle<'_>, winit::raw_window_handle::HandleError>
@@ -149,8 +144,7 @@ impl Window {
     ///
     /// # Errors
     ///
-    /// - [`winit::raw_window_handle::HandleError`] if the underlying windowing
-    ///   backend cannot provide a window handle.
+    /// - [`winit::raw_window_handle::HandleError`] if the window handle cannot be acquired.
     pub fn raw_window_handle(
         &self,
     ) -> Result<winit::raw_window_handle::WindowHandle<'_>, winit::raw_window_handle::HandleError>
@@ -161,8 +155,7 @@ impl Window {
     /// Returns whether the window currently has input focus.
     pub fn focused(&self) -> bool { self.window.has_focus() }
 
-    /// Returns whether the window is minimized, determined by a zero width or
-    /// height.
+    /// Returns whether the window has zero width or height.
     pub fn minimized(&self) -> bool { self.width() == 0 || self.height() == 0 }
 
     /// Returns this window's unique identifier.

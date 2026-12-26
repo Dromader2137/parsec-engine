@@ -1,7 +1,4 @@
-//! Mesh type, source file handler and asset definitions.
-//!
-//! Defines the raw input mesh, its serialized cooked form, the runtime GPU-backed
-//! mesh asset, and the error types produced while cooking and loading meshes.
+//! Module responsible for defining mesh assets.
 
 use crate::{
     assets::{Asset, library::AssetLibrary},
@@ -35,13 +32,9 @@ pub struct InputMesh {
 /// Serialized intermediate representation of a cooked mesh.
 #[derive(Debug, Default, serde::Serialize, serde::Deserialize)]
 pub struct CookedMesh {
-    /// Vertex positions.
     positions: Vec<Vec3f>,
-    /// Vertex normals.
     normals: Vec<Vec3f>,
-    /// Vertex texture coordinates.
     uvs: Vec<Vec2f>,
-    /// Triangle indices into the vertex attribute arrays.
     indices: Vec<u32>,
 }
 
@@ -65,7 +58,6 @@ impl CookedMesh {
 /// Runtime mesh asset backed by a GPU mesh data store entry.
 #[derive(Debug)]
 pub struct Mesh {
-    /// Unique identifier for this mesh asset.
     mesh_id: IdType,
     /// Interleaved vertices uploaded to the graphics backend.
     pub vertices: Vec<DefaultVertex>,
@@ -95,7 +87,6 @@ impl Mesh {
 }
 
 impl Identifiable for Mesh {
-    //piwo
     fn id(&self) -> IdType { self.mesh_id }
 }
 
@@ -124,23 +115,10 @@ impl Asset for Mesh {
 
     const ASSET_TYPE: &'static str = "mesh";
 
-    /// Cooks raw input mesh data into its serializable intermediate form.
-    ///
-    /// # Errors
-    ///
-    /// - This function is infallible; [`MeshCookError`] is never returned.
     fn cook(input_data: Self::Input) -> Result<Self::Cooked, Self::CookError> {
         Ok(CookedMesh::from_input(input_data))
     }
 
-    /// Loads a cooked mesh into graphics backend buffers and registers its data.
-    ///
-    /// # Errors
-    ///
-    /// - [`MeshLoadError::GraphicsBackendNotFound`] if no [`ActiveGraphicsBackend`]
-    ///   is available in `resources`.
-    /// - [`MeshLoadError::Buffer`] if creating or uploading the mesh buffers fails
-    ///   with a [`BufferError`].
     fn load(
         cooked: Self::Cooked,
         _assets: &mut AssetLibrary,

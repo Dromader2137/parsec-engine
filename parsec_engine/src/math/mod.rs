@@ -1,4 +1,4 @@
-//! Module responsible for math.
+//! Module responsible for math types and operations.
 
 pub mod ivec;
 pub mod mat;

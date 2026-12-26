@@ -1,7 +1,4 @@
-//! Texture type, source file handler and asset definitions.
-//!
-//! Defines the texture asset type, its raw/cooked representations, and the
-//! errors that can occur while cooking or loading a texture.
+//! Module responsible for defining texture assets.
 
 pub mod png;
 

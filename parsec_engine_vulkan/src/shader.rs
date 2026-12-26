@@ -1,7 +1,4 @@
-//! Vulkan shader module wrapper.
-//!
-//! Provides [`VulkanShaderModule`] for creating, identifying, and destroying
-//! Vulkan shader modules backed by SPIR-V code.
+//! Module responsible for creating and managing Vulkan shader modules.
 
 use parsec_engine::graphics::shader_module::ShaderType;
 
@@ -15,7 +12,7 @@ pub struct VulkanShaderModule {
     raw_shader_module: ash::vk::ShaderModule,
 }
 
-/// Errors that can occur when creating or loading a shader module.
+/// Errors that can occur when creating a shader module.
 #[derive(Debug, thiserror::Error)]
 pub enum VulkanShaderError {
     /// Shader module creation failed with the underlying Vulkan result.
@@ -28,14 +25,11 @@ pub enum VulkanShaderError {
 
 create_counter! {ID_COUNTER}
 impl VulkanShaderModule {
-    /// Creates a new Vulkan shader module from SPIR-V code.
+    /// Creates a new shader module from the given SPIR-V code.
     ///
     /// # Errors
     ///
-    /// - [`VulkanShaderError::CreationError`] is returned if
-    ///   shader module creation fails, wrapping the underlying
-    ///   [`ash::vk::Result`] (for example, due to invalid SPIR-V code or an out-of-memory
-    ///   condition).
+    /// - [`VulkanShaderError::CreationError`] if shader module creation fails.
     pub fn new(
         device: &VulkanDevice,
         code: &[u32],

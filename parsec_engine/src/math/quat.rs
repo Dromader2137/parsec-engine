@@ -1,4 +1,4 @@
-//! Quaternion types (not yet implemented)
+//! Module responsible for quaternion types.
 
 use std::ops::{Mul, MulAssign};
 
@@ -61,7 +61,7 @@ impl Quat {
     /// Creates a quaternion from scalar part `r` and vector parts `i`, `j`, `k`.
     pub fn new(r: f32, i: f32, j: f32, k: f32) -> Quat { Quat { i, j, k, r } }
 
-    /// Returns the inverse of this quaternion by negating its vector parts.
+    /// Returns the inverse of this quaternion.
     pub fn invert(self) -> Quat { Quat::new(self.r, -self.i, -self.j, -self.k) }
 
     /// Converts this quaternion into a 4x4 rotation matrix.
@@ -89,7 +89,7 @@ impl Quat {
         ])
     }
 
-    /// Creates a quaternion from Euler angles (in radians) around the x, y, and z axes.
+    /// Creates a quaternion from Euler angles in radians around the x, y, and z axes.
     pub fn from_euler(angles: Vec3f) -> Quat {
         let cu = (angles.x / 2.0).cos();
         let cv = (angles.y / 2.0).cos();

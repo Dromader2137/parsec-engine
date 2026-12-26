@@ -1,4 +1,4 @@
-//! Framebuffer handles, objects, and builder for managing render targets and their attachments.
+//! Module responsible for defining framebuffers.
 
 use crate::{
     graphics::{
@@ -8,16 +8,19 @@ use crate::{
     math::uvec::Vec2u,
 };
 
-/// A lightweight identifier for a framebuffer managed by the graphics backend.
+/// An opaque handle identifying a framebuffer in the active graphics backend.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct FramebufferHandle {
     id: u32,
 }
 
 impl FramebufferHandle {
-    /// Creates a framebuffer handle from a raw backend identifier.
+    /// Creates a framebuffer handle from a backend-assigned identifier.
+    /// 
+    /// Should only be created by a graphics backend.
     pub fn new(id: u32) -> Self { Self { id } }
-    /// Returns the raw backend identifier for this framebuffer handle.
+
+    /// Returns the backend-assigned identifier for this framebuffer.
     pub fn id(&self) -> u32 { self.id }
 }
 
@@ -55,8 +58,7 @@ impl Framebuffer {
     ///
     /// # Errors
     ///
-    /// - [`FramebufferError::Backend`] if the graphics backend fails to delete the
-    ///   framebuffer.
+    /// - [`FramebufferError::Backend`] if the graphics backend fails to delete the framebuffer.
     pub fn destroy(self, backend: &mut ActiveGraphicsBackend) -> Result<(), FramebufferError> {
         Ok(backend.delete_framebuffer(self)?)
     }
@@ -101,8 +103,7 @@ impl FramebufferBuilder {
     ///
     /// - [`FramebufferError::RenderpassSizeNotSet`] if no size was set.
     /// - [`FramebufferError::RenderpassNotSet`] if no renderpass was set.
-    /// - [`FramebufferError::Backend`] if the graphics backend fails to create the
-    ///   framebuffer.
+    /// - [`FramebufferError::Backend`] if the graphics backend fails to create the framebuffer.
     pub fn build(
         self,
         backend: &mut ActiveGraphicsBackend,

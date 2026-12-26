@@ -1,8 +1,4 @@
-//! Per-frame engine context bundling mutable access to the core subsystems.
-//!
-//! [`Ctx`] groups the ECS world, shared resources, and asset library into one
-//! struct so systems and engine stages can receive a single handle instead of
-//! threading each subsystem separately.
+//! Module responsible for bundling mutable access to the core engine subsystems.
 
 use crate::{
     assets::library::AssetLibrary,

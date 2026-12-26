@@ -10,7 +10,6 @@ pub(crate) enum Access {
     None,
 }
 
-/// Tracks active borrows and enforces access-mode rules at runtime.
 #[derive(Debug, Default)]
 pub(crate) struct BorrowingStats {
     access: Mutex<Access>,
@@ -68,11 +67,10 @@ impl BorrowingStats {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 #[non_exhaustive]
 pub enum AccessError {
-    /// A shared borrow was requested while a mutable borrow is active, or an
-    /// exclusive borrow conflicted with an active shared borrow.
+    /// A mutable borrow was requested while a shared borrow is active.
     #[error("already borrowed immutably")]
     AlreadyBorrowed,
-    /// A mutable borrow was requested while a mutable borrow is active.
+    /// A borrow was requested while a mutable borrow is active.
     #[error("already borrowed mutably")]
     AlreadyBorrowedMut,
 }

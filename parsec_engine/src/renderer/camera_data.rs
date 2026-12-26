@@ -1,10 +1,4 @@
-//! Per-camera GPU projection data and the systems that maintain it.
-//!
-//! Each camera is associated with a [`CameraData`] instance holding its
-//! projection matrix, uniform buffer, and pipeline resource. The
-//! [`CameraDataManager`] maps camera component IDs to stored [`CameraData`]
-//! identifiers, while [`add_camera_data`] and [`update_camera_data`] create and
-//! refresh that data as cameras are added or modified.
+//! Module responsible for managing per-camera GPU data.
 
 use std::collections::HashMap;
 
@@ -31,9 +25,6 @@ use crate::{
 };
 
 /// Graphics data associated with a single camera.
-///
-/// Holds the camera's current projection matrix together with the uniform
-/// buffer and pipeline resource used to expose it to shaders.
 pub struct CameraData {
     camera_data_id: IdType,
     /// The camera's current perspective projection matrix.
@@ -57,17 +48,8 @@ impl CameraData {
     ///
     /// # Errors
     ///
-    /// - [`RendererError::Buffer`] if creating the projection buffer fails,
-    ///   wrapping [`BufferError::Backend`](crate::graphics::buffer::BufferError::Backend).
-    /// - [`RendererError::Pipeline`] if creating the projection resource
-    ///   layout fails, wrapping
-    ///   [`PipelineError::Backend`](crate::graphics::pipeline::PipelineError::Backend).
-    /// - [`RendererError::Pipeline`] if creating the projection resource
-    ///   fails, wrapping
-    ///   [`PipelineError::Backend`](crate::graphics::pipeline::PipelineError::Backend).
-    /// - [`RendererError::Pipeline`] if binding the projection resource to
-    ///   the projection buffer fails, wrapping
-    ///   [`PipelineError::Backend`](crate::graphics::pipeline::PipelineError::Backend).
+    /// - [`RendererError::Buffer`] if creating the projection buffer fails.
+    /// - [`RendererError::Pipeline`] if creating or binding the projection resource fails.
     pub fn new(
         backend: &mut ActiveGraphicsBackend,
         window: &Window,
@@ -101,14 +83,8 @@ impl CameraData {
     ///
     /// # Errors
     ///
-    /// - [`RendererError::Buffer`] if destroying the projection buffer fails,
-    ///   wrapping [`BufferError::Backend`](crate::graphics::buffer::BufferError::Backend).
-    /// - [`RendererError::Pipeline`] if destroying the projection resource
-    ///   fails, wrapping
-    ///   [`PipelineError::Backend`](crate::graphics::pipeline::PipelineError::Backend).
-    /// - [`RendererError::Pipeline`] if destroying the projection layout
-    ///   fails, wrapping
-    ///   [`PipelineError::Backend`](crate::graphics::pipeline::PipelineError::Backend).
+    /// - [`RendererError::Buffer`] if destroying the projection buffer fails.
+    /// - [`RendererError::Pipeline`] if destroying the projection resource or layout fails.
     pub fn destroy(self, backend: &mut ActiveGraphicsBackend) -> Result<(), RendererError> {
         self.projection_buffer.destroy(backend)?;
         self.projection_resource.destroy(backend)?;
@@ -121,30 +97,13 @@ impl Identifiable for CameraData {
     fn id(&self) -> IdType { self.camera_data_id }
 }
 
-/// System that creates [`CameraData`] for cameras that do not have it yet.
-///
-/// Iterates over all [`Camera`] components and, for each camera lacking an
-/// entry in [`CameraDataManager::component_to_data`], creates its GPU data and
-/// records the new mapping.
+/// Creates [`CameraData`] for cameras that do not have it yet.
 ///
 /// # Errors
 ///
-/// - [`SystemError`] wrapping [`RendererError::ResourceNotFound`] if the
-///   `Window` resource is missing or already borrowed.
-/// - [`SystemError`] wrapping [`RendererError::ResourceNotFound`] if the
-///   `ActiveGraphicsBackend` resource is missing or already borrowed.
-/// - [`SystemError`] wrapping [`RendererError::ResourceNotFound`] if the
-///   `IdStore<CameraData>` resource is missing or already borrowed.
-/// - [`SystemError`] wrapping [`RendererError::ResourceNotFound`] if the
-///   `CameraDataManager` resource is missing or already borrowed.
-/// - [`SystemError`] wrapping [`RendererError::World`] if querying [`Camera`]
-///   components fails.
-/// - [`SystemError`] wrapping [`RendererError::Buffer`] if creating new
-///   camera data fails to create the projection buffer, wrapping
-///   [`BufferError::Backend`](crate::graphics::buffer::BufferError::Backend).
-/// - [`SystemError`] wrapping [`RendererError::Pipeline`] if creating new
-///   camera data fails to create or bind the projection resources, wrapping
-///   [`PipelineError::Backend`](crate::graphics::pipeline::PipelineError::Backend).
+/// - [`RendererError::ResourceNotFound`] if a required ECS resource is missing or already borrowed.
+/// - [`RendererError::World`] if querying [`Camera`] components fails.
+/// - [`RendererError::Buffer`] or [`RendererError::Pipeline`] if creating camera data fails.
 pub fn add_camera_data(ctx: Ctx) -> Result<(), SystemError> {
     let window = get_resource::<Window>(ctx.resources)?;
     let mut backend = get_resource_mut::<ActiveGraphicsBackend>(ctx.resources)?;
@@ -171,30 +130,14 @@ pub fn add_camera_data(ctx: Ctx) -> Result<(), SystemError> {
     Ok(())
 }
 
-/// System that refreshes the projection matrices of existing camera data.
-///
-/// For every [`Camera`] with an entry in
-/// [`CameraDataManager::component_to_data`], recomputes its perspective
-/// projection matrix using the current window aspect ratio and uploads it to
-/// the camera's projection buffer.
+/// Refreshes the projection matrices of existing camera data.
 ///
 /// # Errors
 ///
-/// - [`SystemError`] wrapping [`RendererError::ResourceNotFound`] if the
-///   `Window` resource is missing or already borrowed.
-/// - [`SystemError`] wrapping [`RendererError::ResourceNotFound`] if the
-///   `ActiveGraphicsBackend` resource is missing or already borrowed.
-/// - [`SystemError`] wrapping [`RendererError::ResourceNotFound`] if the
-///   `IdStore<CameraData>` resource is missing or already borrowed.
-/// - [`SystemError`] wrapping [`RendererError::ResourceNotFound`] if the
-///   `CameraDataManager` resource is missing or already borrowed.
-/// - [`SystemError`] wrapping [`RendererError::World`] if querying [`Camera`]
-///   components fails.
-/// - [`SystemError`] wrapping [`RendererError::CameraDataNotFound`] if a
-///   mapped camera data ID cannot be found in the `IdStore<CameraData>`.
-/// - [`SystemError`] wrapping [`RendererError::Backend`] if uploading the
-///   projection buffer fails in the graphics backend, wrapping
-///   [`BackendError`](crate::graphics::backend::BackendError).
+/// - [`RendererError::ResourceNotFound`] if a required ECS resource is missing or already borrowed.
+/// - [`RendererError::World`] if querying [`Camera`] components fails.
+/// - [`RendererError::CameraDataNotFound`] if a mapped camera data ID is not found.
+/// - [`RendererError::Backend`] if uploading the projection buffer fails.
 pub fn update_camera_data(ctx: Ctx) -> Result<(), SystemError> {
     let window = get_resource::<Window>(ctx.resources)?;
     let mut backend = get_resource_mut::<ActiveGraphicsBackend>(ctx.resources)?;

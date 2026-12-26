@@ -1,11 +1,8 @@
-//! GPU buffer handles, usage flags, content descriptors, builders, and errors.
-//!
-//! This module defines CPU-side representations of GPU buffers and the
-//! builder used to upload typed data to a graphics backend.
+//! Module responsible for defining buffers.
 
 use crate::graphics::{ActiveGraphicsBackend, backend::BackendError};
 
-/// An opaque handle identifying a GPU buffer in the active backend.
+/// An opaque handle identifying a GPU buffer in the active graphics backend.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct BufferHandle {
     id: u32,
@@ -13,6 +10,8 @@ pub struct BufferHandle {
 
 impl BufferHandle {
     /// Creates a new buffer handle from a backend-assigned identifier.
+    /// 
+    /// Should only be created by a graphics backend.
     pub fn new(id: u32) -> Self { Self { id } }
 
     /// Returns the backend-assigned identifier for this buffer.
@@ -59,8 +58,7 @@ impl Buffer {
     ///
     /// # Errors
     ///
-    /// - [`BufferError::Backend`]: returned when the backend fails to delete the
-    ///   buffer, wrapping the underlying [`BackendError`].
+    /// - [`BufferError::Backend`] if the backend fails to delete the buffer.
     pub fn destroy(self, backend: &mut ActiveGraphicsBackend) -> Result<(), BufferError> {
         Ok(backend.delete_buffer(self)?)
     }
@@ -71,42 +69,30 @@ pub struct BufferContent<'a> {
     /// The raw bytes to upload to the GPU buffer.
     pub data: &'a [u8],
     /// The required alignment of the buffer data in bytes.
-    pub align: u32,
+    pub align: usize,
     /// The number of elements in the buffer data.
-    pub len: u32,
+    pub len: usize,
 }
 
 impl<'a> BufferContent<'a> {
     /// Creates a byte-oriented buffer view from a contiguous slice of copyable elements.
     ///
-    /// The returned [`data`](Self::data) slice spans
-    /// `size_of::<T>().next_multiple_of(align_of::<T>()) * data.len()` bytes
-    /// starting at the slice pointer. [`align`](Self::align) is set to
-    /// `align_of::<T>()` and [`len`](Self::len) to `data.len()`.
-    ///
     /// # Safety
     ///
-    /// The caller must ensure the computed byte length and element count fit in
-    /// `u32`, and that the alignment reported for `T` satisfies the backend's
-    /// buffer alignment contract. The byte slice is constructed directly from
-    /// the input pointer, so its length must not exceed the allocation backing
-    /// `data`; this holds for the padded element size, but callers must not
-    /// violate the documented size/alignment contract.
+    /// The computed byte length and element count must fit in `usize`, and `T`'s alignment must satisfy
+    /// the backend's buffer alignment contract.
     ///
     /// # Panics
     ///
-    /// May panic in debug builds, or wrap in release builds, if the computed
-    /// byte length `size_of::<T>().next_multiple_of(align_of::<T>()) * data.len()`
-    /// overflows `usize`. A length exceeding `u32::MAX` truncates when cast to
-    /// [`len`](Self::len).
+    /// Panics in debug builds if the computed byte length overflows `usize`.
     pub fn from_slice<T: Copy>(data: &'a [T]) -> Self {
         let ptr = data.as_ptr();
         let len = size_of::<T>().next_multiple_of(align_of::<T>()) * data.len();
         let bytes = unsafe { std::slice::from_raw_parts(ptr as *const u8, len) };
         BufferContent {
             data: bytes,
-            align: std::mem::align_of::<T>() as u32,
-            len: data.len() as u32,
+            align: std::mem::align_of::<T>(),
+            len: data.len(),
         }
     }
 }
@@ -141,10 +127,8 @@ impl<'a> BufferBuilder<'a> {
     ///
     /// # Errors
     ///
-    /// - [`BufferError::NoBufferData`]: returned when no data was provided via
-    ///   [`data`](Self::data).
-    /// - [`BufferError::Backend`]: returned when the backend fails to create the
-    ///   buffer, wrapping the underlying [`BackendError`].
+    /// - [`BufferError::NoBufferData`] if no data was provided.
+    /// - [`BufferError::Backend`] if the backend fails to create the buffer.
     pub fn build(self, backend: &mut ActiveGraphicsBackend) -> Result<Buffer, BufferError> {
         let data = self.data.ok_or(BufferError::NoBufferData)?;
         let handle = backend.create_buffer(data, self.usage)?;
@@ -156,7 +140,7 @@ impl<'a> BufferBuilder<'a> {
 #[derive(Debug, thiserror::Error)]
 #[non_exhaustive]
 pub enum BufferError {
-    /// An error reported by the underlying graphics backend.
+    /// An error reported by the graphics backend.
     #[error(transparent)]
     Backend(#[from] BackendError),
     /// No buffer data was provided to the builder.

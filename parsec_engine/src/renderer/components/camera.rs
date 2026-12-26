@@ -1,7 +1,4 @@
-//! Camera component for renderer entities.
-//!
-//! Provides a [`Camera`] ECS component storing a unique camera identifier along
-//! with the vertical field of view and near/far clipping planes.
+//! Module responsible for defining the camera component.
 
 use crate::{create_counter, ecs::world::component::Component, utils::IdType};
 
@@ -19,9 +16,7 @@ pub struct Camera {
 
 create_counter! {ID_COUNTER}
 impl Camera {
-    /// Creates a new camera with the given vertical field of view and clipping planes.
-    ///
-    /// Assigns a fresh unique camera identifier from the internal counter.
+    /// Creates a camera with the given vertical field of view and clipping planes.
     pub fn new(vertical_fov: f32, near_clipping_plane: f32, far_clipping_plane: f32) -> Camera {
         Camera {
             camera_id: ID_COUNTER.next(),
@@ -31,6 +26,6 @@ impl Camera {
         }
     }
 
-    /// Returns the unique identifier assigned to this camera.
+    /// Returns the unique identifier of the camera.
     pub fn camera_id(&self) -> u32 { self.camera_id }
 }

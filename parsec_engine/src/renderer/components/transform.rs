@@ -1,7 +1,4 @@
-//! Transform component and its associated creation and lookup methods.
-//!
-//! Defines the [`Transform`] component, which stores an entity's position,
-//! scale, and rotation in the renderer's scene representation.
+//! Module responsible for defining the transform component.
 
 use crate::{
     create_counter,
@@ -24,11 +21,11 @@ pub struct Transform {
 
 create_counter! {ID_COUNTER}
 impl Transform {
-    /// Creates a new [`Transform`] with a freshly allocated transform identifier.
+    /// Creates a transform with the given position, scale, and rotation.
     pub fn new(position: Vec3f, scale: Vec3f, rotation: Quat) -> Transform {
         Transform { transform_id: ID_COUNTER.next(), position, scale, rotation }
     }
 
-    /// Returns the unique identifier assigned to this transform.
+    /// Returns the unique identifier of the transform.
     pub fn transform_id(&self) -> u32 { self.transform_id }
 }

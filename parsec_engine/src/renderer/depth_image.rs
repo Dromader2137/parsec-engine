@@ -1,8 +1,4 @@
-//! Depth image resource for renderer depth attachments.
-//!
-//! Provides a [`DepthImage`] wrapper that owns a D32 depth image and its
-//! matching image view, along with helpers to create and recreate the
-//! underlying GPU resources.
+//! Module responsible for the renderer depth image resource.
 
 use crate::graphics::{
     ActiveGraphicsBackend,
@@ -34,12 +30,11 @@ fn create_depth_image(
 }
 
 impl DepthImage {
-    /// Creates a new depth image of the given `size` and its image view.
+    /// Creates a depth image of the given `size` and its image view.
     ///
     /// # Errors
     ///
-    /// - [`ImageError::Backend`] if the backend fails to create the depth image.
-    /// - [`ImageError::Backend`] if the backend fails to create the image view.
+    /// - [`ImageError::Backend`] if creating the depth image or its image view fails.
     pub fn new(
         backend: &mut ActiveGraphicsBackend,
         size: ImageSize,
@@ -50,16 +45,11 @@ impl DepthImage {
 
     /// Recreates the depth image and its image view at the given `size`.
     ///
-    /// The new resources are created before the old ones are destroyed. If
-    /// creating the new resources fails, the existing resources are left
-    /// untouched.
+    /// Existing resources are left untouched if creating the new resources fails.
     ///
     /// # Errors
     ///
-    /// - [`ImageError::Backend`] if the backend fails to create the new depth image.
-    /// - [`ImageError::Backend`] if the backend fails to create the new image view.
-    /// - [`ImageError::Backend`] if the backend fails to destroy the previous image view.
-    /// - [`ImageError::Backend`] if the backend fails to destroy the previous image.
+    /// - [`ImageError::Backend`] if creating or destroying the depth image or its image view fails.
     pub fn recreate(
         &mut self,
         backend: &mut ActiveGraphicsBackend,

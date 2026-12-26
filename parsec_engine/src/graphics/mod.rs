@@ -64,9 +64,6 @@ pub struct EventLoopAccessError;
 
 impl ActiveEventLoop {
     /// Creates a new [`ActiveEventLoop`] from a raw winit active event loop.
-    ///
-    /// The handle records the current thread as its owning thread. The raw event loop must
-    /// outlive the returned handle.
     pub fn new(raw_active_event_loop: &winit::event_loop::ActiveEventLoop) -> Self {
         ActiveEventLoop {
             raw_active_event_loop: NonNull::from_ref(raw_active_event_loop),
@@ -78,8 +75,7 @@ impl ActiveEventLoop {
     ///
     /// # Errors
     ///
-    /// - [`EventLoopAccessError`] if called from a thread other than the one that created this
-    ///   handle.
+    /// - [`EventLoopAccessError`] if called from a thread other than the one that created this handle.
     pub fn raw_active_event_loop(
         &self,
     ) -> Result<&winit::event_loop::ActiveEventLoop, EventLoopAccessError> {

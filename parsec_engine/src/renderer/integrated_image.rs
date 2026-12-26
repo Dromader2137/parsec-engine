@@ -1,9 +1,4 @@
-//! Integrated image resource combining an image, its view, and a sampler.
-//!
-//! This module provides [`IntegratedImageBuilder`] for creating an image,
-//! an image view, and a sampler together on an [`ActiveGraphicsBackend`],
-//! [`IntegratedImage`] for owning and accessing those resources, and
-//! [`IntegratedImageError`] for reporting creation or destruction failures.
+//! Module responsible for combined image, image view, and sampler resources.
 
 use std::fmt::Debug;
 
@@ -24,9 +19,6 @@ pub struct IntegratedImage {
 }
 
 /// Builder for configuring and creating an [`IntegratedImage`].
-///
-/// Defaults match [`ImageSize`], [`ImageFormat`], and [`ImageAspect`] defaults,
-/// with no usage flags set.
 #[derive(Debug, Default)]
 pub struct IntegratedImageBuilder<'a> {
     size: ImageSize,
@@ -64,15 +56,8 @@ impl<'a> IntegratedImageBuilder<'a> {
     ///
     /// # Errors
     ///
-    /// - [`IntegratedImageError::Image`] wrapping [`ImageError::Backend`] and the underlying
-    ///   [`BackendError`](crate::graphics::backend::BackendError) if the backend fails to create
-    ///   the image.
-    /// - [`IntegratedImageError::Image`] wrapping [`ImageError::Backend`] and the underlying
-    ///   [`BackendError`](crate::graphics::backend::BackendError) if the backend fails to create
-    ///   the image view.
-    /// - [`IntegratedImageError::Sampler`] wrapping [`SamplerError::Backend`] and the underlying
-    ///   [`BackendError`](crate::graphics::backend::BackendError) if the backend fails to create
-    ///   the sampler.
+    /// - [`IntegratedImageError::Image`] if creating the image or its image view fails.
+    /// - [`IntegratedImageError::Sampler`] if creating the sampler fails.
     pub fn build(
         self,
         backend: &mut ActiveGraphicsBackend,
@@ -90,28 +75,19 @@ impl<'a> IntegratedImageBuilder<'a> {
 }
 
 impl IntegratedImage {
-    /// Creates an integrated image from an existing image, image view, and
-    /// sampler.
+    /// Creates an integrated image from an existing image, image view, and sampler.
     pub fn new(image: Image, view: ImageView, sampler: Sampler) -> Self {
         Self { image, view, sampler }
     }
 
     /// Destroys the image, image view, and sampler on `backend`.
     ///
-    /// Destruction stops at the first failure, so later resources may remain
-    /// allocated if an earlier deletion fails.
+    /// Destruction stops at the first failure.
     ///
     /// # Errors
     ///
-    /// - [`IntegratedImageError::Image`] wrapping [`ImageError::Backend`] and the underlying
-    ///   [`BackendError`](crate::graphics::backend::BackendError) if the backend fails to delete
-    ///   the image.
-    /// - [`IntegratedImageError::Image`] wrapping [`ImageError::Backend`] and the underlying
-    ///   [`BackendError`](crate::graphics::backend::BackendError) if the backend fails to delete
-    ///   the image view.
-    /// - [`IntegratedImageError::Sampler`] wrapping [`SamplerError::Backend`] and the underlying
-    ///   [`BackendError`](crate::graphics::backend::BackendError) if the backend fails to delete
-    ///   the sampler.
+    /// - [`IntegratedImageError::Image`] if destroying the image or its image view fails.
+    /// - [`IntegratedImageError::Sampler`] if destroying the sampler fails.
     pub fn destroy(self, backend: &mut ActiveGraphicsBackend) -> Result<(), IntegratedImageError> {
         self.image.destroy(backend)?;
         self.view.destroy(backend)?;

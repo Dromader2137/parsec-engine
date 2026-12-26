@@ -1,7 +1,4 @@
-//! Smart pointers providing shared and exclusive access to ECS resources.
-//!
-//! [`Resource`] and [`ResourceMut`] dereference to a borrowed resource value, 
-//! rejecting conflicting borrows and releasing them on drop.
+//! Module responsible for smart pointers providing shared and exclusive access to ECS resources.
 
 use std::{
     marker::PhantomData,
@@ -15,9 +12,6 @@ use crate::{
 };
 
 /// A shared borrow guard granting immutable access to an ECS resource of type `R`.
-///
-/// The borrow is released when this guard is dropped. While it is alive, conflicting
-/// mutable borrows of the same resource are rejected.
 pub struct Resource<'a, R: ResourceMarker> {
     pub(super) value: *const R,
     pub(super) borrowing: Arc<BorrowingStats>,
@@ -32,9 +26,6 @@ impl<'a, R: ResourceMarker> Resource<'a, R> {
 }
 
 /// An exclusive borrow guard granting mutable access to an ECS resource of type `R`.
-///
-/// The borrow is released when this guard is dropped. While it is alive, any other
-/// borrow of the same resource is rejected.
 pub struct ResourceMut<'a, R: ResourceMarker> {
     pub(super) value: *mut R,
     pub(super) borrowing: Arc<BorrowingStats>,

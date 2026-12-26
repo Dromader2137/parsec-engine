@@ -1,7 +1,4 @@
-//! Source file handler for parsing `.material.ron` material assets.
-//!
-//! Reads and deserializes RON material definitions and cooks them into
-//! [`Material`] assets.
+//! Module responsible for parsing `.material.ron` source files.
 
 use crate::assets::{
     core::material::{Material, MaterialInput},
@@ -10,9 +7,6 @@ use crate::assets::{
 };
 
 /// Asset source file handler for `.material.ron` files.
-///
-/// Deserializes a [`MaterialInput`] from RON source text and cooks it into a
-/// [`Material`].
 pub struct MaterialRonFileHandler;
 
 impl AssetSourceFileHandler for MaterialRonFileHandler {

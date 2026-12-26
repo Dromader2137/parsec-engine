@@ -1,8 +1,4 @@
-//! GPU semaphore handle and error types.
-//!
-//! Provides a lightweight, copyable identifier for GPU semaphores used to
-//! synchronize work on the graphics device, along with errors that can arise
-//! from semaphore-related backend operations.
+//! Module responsible for defining GPU semaphores.
 
 use crate::graphics::backend::BackendError;
 

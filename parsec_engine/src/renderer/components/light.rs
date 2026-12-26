@@ -1,14 +1,8 @@
-//! Directional light component and its identifier allocation.
-//!
-//! Defines the [`Light`] ECS component, which stores a light direction, an up vector, and a
-//! color, along with helpers to construct lights and retrieve their unique light ID.
+//! Module responsible for defining the light component.
 
 use crate::{create_counter, ecs::world::component::Component, math::vec::Vec3f, utils::IdType};
 
-/// An ECS component describing a directional light source.
-///
-/// Each light is assigned a unique identifier on construction, and stores the direction the
-/// light points in, its up vector, and its color.
+/// ECS component describing a directional light source.
 #[derive(Debug, Component)]
 pub struct Light {
     light_id: IdType,
@@ -22,13 +16,11 @@ pub struct Light {
 
 create_counter! {ID_COUNTER}
 impl Light {
-    /// Creates a new light with the given direction, up vector, and color.
-    ///
-    /// A unique light ID is allocated from the global ID counter.
+    /// Creates a light with the given direction, up vector, and color.
     pub fn new(direction: Vec3f, up: Vec3f, color: Vec3f) -> Self {
         Self { light_id: ID_COUNTER.next(), direction, up, color }
     }
 
-    /// Returns the unique identifier assigned to this light.
+    /// Returns the unique identifier of the light.
     pub fn light_id(&self) -> u32 { self.light_id }
 }

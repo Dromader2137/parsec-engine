@@ -1,4 +1,4 @@
-//! Matrix types.
+//! Module responsible for matrix types.
 
 use std::ops::Mul;
 
@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::math::vec::{Vec2f, Vec3f};
 
-/// 4x4 matrix of floats.
+/// A 4x4 matrix of floats.
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Default, Serialize, Deserialize)]
 #[repr(C)]
 pub struct Matrix4f(
@@ -32,8 +32,7 @@ impl Mul for Matrix4f {
 }
 
 impl Matrix4f {
-    /// Creates a matrix from a 4x4 array, transposing `val` so that the
-    /// resulting element at row `i`, column `j` is `val[j][i]`.
+    /// Creates a matrix from a 4x4 array, transposing `val`.
     pub fn new(val: [[f32; 4]; 4]) -> Matrix4f {
         Matrix4f([
             [val[0][0], val[1][0], val[2][0], val[3][0]],
@@ -43,28 +42,28 @@ impl Matrix4f {
         ])
     }
 
-    /// An identity matrix.
+    /// Creates an identity matrix.
     pub fn identity() -> Matrix4f {
         Matrix4f::new([[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 0.0], [
             0.0, 0.0, 0.0, 1.0,
         ]])
     }
 
-    /// A translation matrix.
+    /// Creates a translation matrix.
     pub fn translation(vec: Vec3f) -> Matrix4f {
         Matrix4f::new([[1.0, 0.0, 0.0, vec.x], [0.0, 1.0, 0.0, vec.y], [0.0, 0.0, 1.0, vec.z], [
             0.0, 0.0, 0.0, 1.0,
         ]])
     }
 
-    /// A scale matrix.
+    /// Creates a scale matrix.
     pub fn scale(vec: Vec3f) -> Matrix4f {
         Matrix4f::new([[vec.x, 0.0, 0.0, 0.0], [0.0, vec.y, 0.0, 0.0], [0.0, 0.0, vec.z, 0.0], [
             0.0, 0.0, 0.0, 1.0,
         ]])
     }
 
-    /// Rotation around x-axis matrix.
+    /// Creates a rotation matrix around the x-axis.
     pub fn rotation_x(angle: f32) -> Matrix4f {
         Matrix4f::new([
             [1.0, 0.0, 0.0, 0.0],
@@ -74,7 +73,7 @@ impl Matrix4f {
         ])
     }
 
-    /// Rotation around y-axis matrix.
+    /// Creates a rotation matrix around the y-axis.
     pub fn rotation_y(angle: f32) -> Matrix4f {
         Matrix4f::new([
             [angle.cos(), 0.0, -angle.sin(), 0.0],
@@ -84,7 +83,7 @@ impl Matrix4f {
         ])
     }
 
-    /// Rotation around z-axis matrix.
+    /// Creates a rotation matrix around the z-axis.
     pub fn rotation_z(angle: f32) -> Matrix4f {
         Matrix4f::new([
             [angle.cos(), -angle.sin(), 0.0, 0.0],
@@ -94,7 +93,7 @@ impl Matrix4f {
         ])
     }
 
-    /// Perspective matrix.
+    /// Creates a perspective projection matrix.
     pub fn perspective(fovy: f32, aspect: f32, near: f32, far: f32) -> Matrix4f {
         let f = 1.0 / (fovy / 2.0).tan();
         let a = far / (far - near);
@@ -106,7 +105,7 @@ impl Matrix4f {
         ])
     }
 
-    /// Orthographic matrix.
+    /// Creates an orthographic projection matrix.
     pub fn orthographic(near: f32, far: f32, height: f32, width: f32) -> Matrix4f {
         Matrix4f::new([
             [1.0 / width, 0.0, 0.0, 0.0],
@@ -116,9 +115,7 @@ impl Matrix4f {
         ])
     }
 
-    /// A subimage matrix mapping the rectangle from `from` to `to` into
-    /// normalized coordinates, scaling by `to - from` and translating by `from`
-    /// on the x and y axes while leaving z unchanged.
+    /// Creates a subimage matrix mapping the rectangle from `from` to `to`.
     pub fn subimage(from: Vec2f, to: Vec2f) -> Matrix4f {
         let diff = to - from;
         Matrix4f::new([
@@ -129,7 +126,7 @@ impl Matrix4f {
         ])
     }
 
-    /// Right-handed look-at matrix.
+    /// Creates a right-handed look-at matrix.
     pub fn look_at(mut eye: Vec3f, mut dir: Vec3f, mut up: Vec3f) -> Matrix4f {
         let mut f = dir.normalize();
         let mut u = f.cross(up.normalize()).normalize();

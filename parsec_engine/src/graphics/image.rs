@@ -1,8 +1,4 @@
-//! GPU image and image view abstractions.
-//!
-//! This module provides handle-based images, image views, their descriptions,
-//! builders, and the associated error type. Images are created and destroyed
-//! through an [`ActiveGraphicsBackend`].
+//! Module responsible for defining images and image views.
 
 use crate::{
     graphics::{ActiveGraphicsBackend, backend::BackendError, buffer::BufferHandle},
@@ -75,8 +71,7 @@ impl Image {
     ///
     /// # Errors
     ///
-    /// - [`ImageError::Backend`] if the backend fails to create the image view,
-    ///   wrapping the underlying [`BackendError`].
+    /// - [`ImageError::Backend`] if the backend fails to create the image view.
     pub fn create_view(
         &self,
         backend: &mut ActiveGraphicsBackend,
@@ -87,13 +82,9 @@ impl Image {
 
     /// Uploads pixel data from `buffer` into this image.
     ///
-    /// `image_size` and `image_offset` describe the region of the image to
-    /// update.
-    ///
     /// # Errors
     ///
-    /// - [`ImageError::Backend`] if the backend fails to copy the buffer
-    ///   contents into the image, wrapping the underlying [`BackendError`].
+    /// - [`ImageError::Backend`] if the backend fails to copy the buffer contents into the image.
     pub fn load_from_buffer(
         &self,
         backend: &mut ActiveGraphicsBackend,
@@ -108,8 +99,7 @@ impl Image {
     ///
     /// # Errors
     ///
-    /// - [`ImageError::Backend`] if the backend fails to delete the image,
-    ///   wrapping the underlying [`BackendError`].
+    /// - [`ImageError::Backend`] if the backend fails to delete the image.
     pub fn destroy(self, backend: &mut ActiveGraphicsBackend) -> Result<(), ImageError> {
         Ok(backend.delete_image(self)?)
     }
@@ -133,8 +123,7 @@ impl ImageView {
     ///
     /// # Errors
     ///
-    /// - [`ImageError::Backend`] if the backend fails to delete the image view,
-    ///   wrapping the underlying [`BackendError`].
+    /// - [`ImageError::Backend`] if the backend fails to delete the image view.
     pub fn destroy(self, backend: &mut ActiveGraphicsBackend) -> Result<(), ImageError> {
         Ok(backend.delete_image_view(self)?)
     }
@@ -223,8 +212,7 @@ impl<'a> Default for ImageBuilder<'a> {
 }
 
 impl<'a> ImageBuilder<'a> {
-    /// Creates a builder with default format and aspect and no size or usage
-    /// set.
+    /// Creates a builder with default format and aspect and no size or usage set.
     pub fn new() -> Self {
         Self {
             size: None,
@@ -263,8 +251,7 @@ impl<'a> ImageBuilder<'a> {
     /// # Errors
     ///
     /// - [`ImageError::InvalidImageSize`] if no size was set.
-    /// - [`ImageError::Backend`] if the backend fails to create the image,
-    ///   wrapping the underlying [`BackendError`].
+    /// - [`ImageError::Backend`] if the backend fails to create the image.
     pub fn build(self, backend: &mut ActiveGraphicsBackend) -> Result<Image, ImageError> {
         let size = self.size.ok_or(ImageError::InvalidImageSize)?;
         let handle = backend.create_image(size.get_size(), self.format, self.aspect, self.usage)?;
@@ -296,8 +283,7 @@ impl ImageViewBuilder {
     /// # Errors
     ///
     /// - [`ImageError::ImageNotFound`] if no image was set.
-    /// - [`ImageError::Backend`] if the backend fails to create the image view,
-    ///   wrapping the underlying [`BackendError`].
+    /// - [`ImageError::Backend`] if the backend fails to create the image view.
     pub fn build(self, backend: &mut ActiveGraphicsBackend) -> Result<ImageView, ImageError> {
         let image = self.image.ok_or(ImageError::ImageNotFound)?;
         let handle = backend.create_image_view(image)?;

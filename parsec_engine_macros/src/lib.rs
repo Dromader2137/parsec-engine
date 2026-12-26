@@ -1,11 +1,6 @@
 //! Procedural macros for `parsec_engine`.
 //!
-//! This crate provides the function-like macros [`impl_spawn!`], [`impl_fetch!`],
-//! [`multiple_tuples!`], and [`embed_shader!`], as well as the
-//! `#[derive(Component)]` derive macro used to implement engine traits
-//! for tuples and user-defined components. These macros are intended to be
-//! consumed through the main `parsec_engine` crate rather than invoked directly
-//! unless building similar glue code.
+//! Provides the `impl_spawn!`, `impl_fetch!`, `multiple_tuples!`, and `embed_shader!` macros, plus the `Component` derive macro.
 
 use proc_macro::TokenStream;
 use quote::{format_ident, quote};
@@ -29,27 +24,7 @@ impl Parse for ImplSpawnInput {
 
 /// Implements `Spawn` for tuples of component types.
 ///
-/// # Input
-///
-/// A comma-separated list of identifiers naming component types, for example
-/// `impl_spawn!(Position, Velocity, Health)`. Trailing commas are allowed.
-/// If exactly one type is provided, the macro expands to nothing (the
-/// single-component implementation is expected to exist separately).
-///
-/// # Generated items
-///
-/// For each tuple with two or more types `T0, T1, ...`, generates an
-/// `impl<T0: Spawn, T1: Spawn, ...> Spawn for (T0, T1, ...)` providing
-/// `archetype_id` and `spawn`, merging each element's archetype and spawning
-/// each element into the supplied archetype. An empty invocation produces an
-/// implementation for the unit tuple `()`.
-///
-/// # Compile-time failures
-///
-/// Malformed input is rejected by the parser through `parse_macro_input!`,
-/// producing a compile-time error. The generated code also fails to compile if
-/// the referenced types do not implement `Spawn` or the required engine traits
-/// are not in scope.
+/// Accepts a comma-separated list of component type identifiers, for example `impl_spawn!(Position, Velocity)`. Expands to nothing when exactly one type is given.
 #[proc_macro]
 pub fn impl_spawn(input: TokenStream) -> TokenStream {
     let ImplSpawnInput { types } = parse_macro_input!(input as ImplSpawnInput);
@@ -105,32 +80,7 @@ impl Parse for ImplFetchInput {
 
 /// Implements `Fetch` for tuples of component types.
 ///
-/// # Input
-///
-/// A comma-separated list of identifiers naming component types, for example
-/// `impl_fetch!(Position, Velocity)`. Trailing commas are allowed. If exactly
-/// one type is provided, the macro expands to nothing.
-///
-/// # Generated items
-///
-/// For each tuple with two or more types, generates an
-/// `impl<T0: Fetch, T1: Fetch, ...> Fetch for (T0, T1, ...)` with associated
-/// `Item`/`State` types and `archetype_id`, `prepare`, `release`, `get`, and
-/// `len` methods. The tuple's length is delegated to the first component type;
-/// `prepare`, `release`, and `get` forward to each element in order.
-///
-/// # Panics
-///
-/// Panics at compile time when invoked with an empty type list (for example
-/// `impl_fetch!()` or `impl_fetch!(,)`), because the macro unwraps the first
-/// type after handling only the single-type case.
-///
-/// # Compile-time failures
-///
-/// Malformed input is rejected by the parser through `parse_macro_input!`,
-/// producing a compile-time error. The generated code also fails to compile if
-/// the referenced types do not implement `Fetch` or the required engine traits
-/// are not in scope.
+/// Accepts a comma-separated list of component type identifiers, for example `impl_fetch!(Position, Velocity)`. Expands to nothing when exactly one type is given; panics at compile time if the list is empty.
 #[proc_macro]
 pub fn impl_fetch(input: TokenStream) -> TokenStream {
     let ImplFetchInput { types } = parse_macro_input!(input as ImplFetchInput);
@@ -209,29 +159,7 @@ impl Parse for MultipleTuplesInput {
 
 /// Invokes a macro for every tuple prefix up to a given size.
 ///
-/// # Input
-///
-/// An identifier naming a macro followed by a comma and an integer literal in
-/// the range of `u8`, for example `multiple_tuples!(impl_spawn, 4)`. The
-/// generic type names `T1`, `T2`, ... are generated internally.
-///
-/// # Generated items
-///
-/// For a size `n`, emits `mac!(T1);`, `mac!(T1, T2);`, ... through
-/// `mac!(T1, ..., T{n-1});` (the range is `1..n`, so no call is emitted for
-/// `n = 0` or `n = 1`, and the prefix has at most `n - 1` elements).
-///
-/// # Panics
-///
-/// Panics at compile time if the size literal cannot be parsed as a `u8`
-/// (for example, it is malformed or exceeds 255), because the macro unwraps
-/// the parsed literal.
-///
-/// # Compile-time failures
-///
-/// Malformed input is rejected by the parser through `parse_macro_input!`,
-/// producing a compile-time error. Each generated macro invocation must also
-/// itself expand successfully.
+/// Accepts a macro identifier followed by a comma and a `u8` size literal, for example `multiple_tuples!(impl_spawn, 4)`. Invokes the macro with the generated type names `T1`, `T2`, ... for tuple sizes from `1` to `size - 1`.
 #[proc_macro]
 pub fn multiple_tuples(input: TokenStream) -> TokenStream {
     let MultipleTuplesInput { mac, size } = parse_macro_input!(input as MultipleTuplesInput);
@@ -302,30 +230,7 @@ fn reinterpret_shader_code(bytes: &[u8]) -> Vec<u32> {
 
 /// Compiles a GLSL shader to SPIR-V and embeds the binary at compile time.
 ///
-/// # Input
-///
-/// A shader extension string literal, a comma, and a shader source string
-/// literal, for example
-/// `embed_shader!("vert", "#version 450\nvoid main() {}")`. The extension must
-/// be `"vert"` or `"frag"`.
-///
-/// # Generated items
-///
-/// Expands to a reference to a constant `u32` slice literal containing the
-/// compiled SPIR-V words (`&[u32, ...]`), with byte order normalized for the
-/// SPIR-V magic number.
-///
-/// # Panics
-///
-/// Panics at compile time if the Shaderc compiler cannot be initialized, if
-/// shader compilation fails (including invalid source or unsupported shader
-/// features), or if the extension is anything other than `"vert"` or `"frag"`.
-///
-/// # Compile-time failures
-///
-/// Malformed input is rejected by the parser through `parse_macro_input!`,
-/// producing a compile-time error. Shader compiler diagnostics are surfaced
-/// through the compile-time panic described above.
+/// Accepts a shader type string literal (`"vert"` or `"frag"`), a comma, and a GLSL source string literal. Expands to a `u32` slice of SPIR-V words; panics at compile time if compilation fails or the shader type is invalid.
 #[proc_macro]
 pub fn embed_shader(input: TokenStream) -> TokenStream {
     let input = parse_macro_input!(input as EmbeddShaderInput);

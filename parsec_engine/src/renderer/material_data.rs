@@ -1,4 +1,4 @@
-//! Material rendering data: GPU pipeline bases and per-material resource bindings.
+//! Module responsible for material GPU pipeline data and resource bindings.
 
 use crate::{
     create_counter,

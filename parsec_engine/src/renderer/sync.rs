@@ -1,9 +1,4 @@
-//! Per-frame and per-image GPU synchronization primitives used by the renderer.
-//!
-//! This module defines [`RendererFrameSync`], which groups the fence and
-//! semaphore needed to synchronize a single rendered frame, and
-//! [`RendererImageSync`], which holds the semaphore signaling that rendering of
-//! an image has completed.
+//! Module responsible for renderer frame and image synchronization.
 
 use crate::graphics::{
     ActiveGraphicsBackend, backend::BackendError, gpu_cpu_fence::GpuCpuFence,
@@ -12,11 +7,9 @@ use crate::graphics::{
 
 /// Synchronization objects associated with a single rendered frame.
 pub struct RendererFrameSync {
-    /// GPU-to-CPU fence marked as signaled when the frame's command buffer has
-    /// finished execution on the GPU.
+    /// GPU-to-CPU fence signaled when the frame's command buffer finishes execution.
     pub command_buffer_fence: GpuCpuFence,
-    /// GPU-to-GPU semaphore signaled when the frame's swapchain image is
-    /// available for rendering.
+    /// GPU-to-GPU semaphore signaled when the frame's swapchain image is available.
     pub image_available_semaphore: GpuSemaphore,
 }
 
@@ -29,15 +22,9 @@ pub struct RendererImageSync {
 impl RendererFrameSync {
     /// Creates the synchronization objects for a frame on `backend`.
     ///
-    /// The command buffer fence is created initially signaled, and the image
-    /// available semaphore is created as a GPU-to-GPU semaphore.
-    ///
     /// # Errors
     ///
-    /// - [`BackendError`] if the backend fails to create the command buffer
-    ///   fence.
-    /// - [`BackendError`] if the backend fails to create the image available
-    ///   semaphore.
+    /// - [`BackendError`] if creating the fence or semaphore fails.
     pub fn new(backend: &mut ActiveGraphicsBackend) -> Result<RendererFrameSync, BackendError> {
         Ok(RendererFrameSync {
             command_buffer_fence: backend.create_gpu_to_cpu_fence(true)?,
@@ -51,8 +38,7 @@ impl RendererImageSync {
     ///
     /// # Errors
     ///
-    /// - [`BackendError`] if the backend fails to create the rendering complete
-    ///   semaphore.
+    /// - [`BackendError`] if creating the rendering complete semaphore fails.
     pub fn new(backend: &mut ActiveGraphicsBackend) -> Result<RendererImageSync, BackendError> {
         Ok(RendererImageSync { rendering_complete_semaphore: backend.create_gpu_to_gpu_fence()? })
     }

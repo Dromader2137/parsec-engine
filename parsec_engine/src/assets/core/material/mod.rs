@@ -1,8 +1,4 @@
-//! Material type, source file handler and asset definitions.
-//!
-//! A material references vertex and fragment shaders together with a list of
-//! [`MaterialAttachment`]s that describe the pipeline resource bindings
-//! exposed to those shaders.
+//! Module responsible for defining material assets.
 
 pub mod ron;
 
@@ -32,22 +28,16 @@ use crate::{
 /// Deserialized input definition of a material asset before cooking.
 #[derive(Debug, serde::Deserialize)]
 pub struct MaterialInput {
-    /// Asset name of the vertex shader used by the material.
     vertex_shader_asset: String,
-    /// Asset name of the fragment shader used by the material.
     fragment_shader_asset: String,
-    /// Resource attachments bound to the material pipeline.
     attachments: Vec<MaterialAttachment>,
 }
 
 /// Cooked representation of a material asset, ready to be loaded.
 #[derive(Debug, serde::Serialize, serde::Deserialize)]
 pub struct MaterialCooked {
-    /// Asset name of the vertex shader used by the material.
     vertex_shader_asset: String,
-    /// Asset name of the fragment shader used by the material.
     fragment_shader_asset: String,
-    /// Resource attachments bound to the material pipeline.
     attachments: Vec<MaterialAttachment>,
 }
 

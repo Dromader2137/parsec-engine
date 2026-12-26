@@ -1,7 +1,4 @@
-//! Error types and conversion helpers for `parsec_engine`.
-//!
-//! This module provides [`SystemError`] for wrapping arbitrary system/backend
-//! errors and [`NoneErr`] / [`NoneToErr`] for turning `None` values into errors.
+//! Module responsible for common error types and conversion helpers.
 
 use std::{
     error::Error,
@@ -9,9 +6,6 @@ use std::{
 };
 
 /// A boxed, thread-safe system error with its source preserved.
-///
-/// Wraps any [`Error`] that is [`Send`], [`Sync`], and `'static`, and displays
-/// the underlying source error.
 #[derive(Debug)]
 pub struct SystemError {
     source: Box<dyn Error + Send + Sync + 'static>,
@@ -38,10 +32,6 @@ where
     Self: Sized,
 {
     /// Converts `self` into a [`Result`], failing with [`NoneErr`] on `None`.
-    ///
-    /// # Errors
-    ///
-    /// - [`NoneErr`] if `self` is `None`.
     fn to_err(self) -> Result<T, NoneErr>;
 }
 

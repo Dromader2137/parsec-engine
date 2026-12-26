@@ -1,10 +1,4 @@
-//! Per-frame directional light data and its GPU storage buffer.
-//!
-//! This module defines [`DirectionalLightData`] for a single shadow-casting
-//! directional light, [`RendererLightsData`] for the packed array of lights
-//! uploaded to the GPU, and [`RendererLights`] which owns the backing storage
-//! buffer and pipeline resource. The [`update_light_data`] system gathers light
-//! components from the ECS world and uploads them each frame.
+//! Module responsible for per-frame light data and its GPU storage buffer.
 
 use crate::{
     ctx::Ctx,
@@ -67,18 +61,8 @@ impl RendererLights {
     ///
     /// # Errors
     ///
-    /// - [`RendererError::Buffer`] wrapping
-    ///   [`BufferError::Backend`](crate::graphics::buffer::BufferError::Backend) if the backend
-    ///   fails to create the storage buffer.
-    /// - [`RendererError::Pipeline`] wrapping
-    ///   [`PipelineError::Backend`](crate::graphics::pipeline::PipelineError::Backend) if the
-    ///   backend fails to create the resource layout.
-    /// - [`RendererError::Pipeline`] wrapping
-    ///   [`PipelineError::Backend`](crate::graphics::pipeline::PipelineError::Backend) if the
-    ///   backend fails to create the pipeline resource.
-    /// - [`RendererError::Pipeline`] wrapping
-    ///   [`PipelineError::Backend`](crate::graphics::pipeline::PipelineError::Backend) if the
-    ///   backend fails to bind the storage buffer to the pipeline resource.
+    /// - [`RendererError::Buffer`] if creating the storage buffer fails.
+    /// - [`RendererError::Pipeline`] if creating or binding the pipeline resource fails.
     pub fn new(backend: &mut ActiveGraphicsBackend) -> Result<RendererLights, RendererError> {
         let data = RendererLightsData {
             light_count: 0,
@@ -106,14 +90,9 @@ impl RendererLights {
 
     /// Appends a directional light to the light data array.
     ///
-    /// The light is placed into the next slot determined by
-    /// [`RendererLightsData::light_count`] and marks the data as changed.
-    ///
     /// # Panics
     ///
-    /// Panics if more than [`MAX_LIGHT_COUNT`] (4) lights have been added
-    /// without calling [`Self::clear_data`], because the light index exceeds
-    /// the fixed-size `data` array and is used for unchecked indexing.
+    /// Panics if more than [`MAX_LIGHT_COUNT`] lights have been added without clearing.
     pub fn add_light_data(
         &mut self,
         light_pos: Vec3f,
@@ -151,7 +130,7 @@ impl RendererLights {
     ///
     /// # Errors
     ///
-    /// - [`RendererError::Backend`] if the backend fails to update the storage buffer.
+    /// - [`RendererError::Backend`] if updating the storage buffer fails.
     pub fn update_buffer(&self, backend: &mut ActiveGraphicsBackend) -> Result<(), RendererError> {
         backend
             .update_buffer(self.data_buffer.handle(), BufferContent::from_slice(&[self.data]))?;
@@ -162,15 +141,8 @@ impl RendererLights {
     ///
     /// # Errors
     ///
-    /// - [`RendererError::Pipeline`] wrapping
-    ///   [`PipelineError::Backend`](crate::graphics::pipeline::PipelineError::Backend) if the
-    ///   backend fails to delete the pipeline resource.
-    /// - [`RendererError::Pipeline`] wrapping
-    ///   [`PipelineError::Backend`](crate::graphics::pipeline::PipelineError::Backend) if the
-    ///   backend fails to delete the resource layout.
-    /// - [`RendererError::Buffer`] wrapping
-    ///   [`BufferError::Backend`](crate::graphics::buffer::BufferError::Backend) if the backend
-    ///   fails to delete the storage buffer.
+    /// - [`RendererError::Pipeline`] if destroying the pipeline resource or layout fails.
+    /// - [`RendererError::Buffer`] if destroying the storage buffer fails.
     pub fn destroy(self, backend: &mut ActiveGraphicsBackend) -> Result<(), RendererError> {
         self.resource.destroy(backend)?;
         self.resource_layout.destroy(backend)?;
@@ -181,25 +153,15 @@ impl RendererLights {
 
 /// Gathers all `(Light, Transform)` entities and uploads their data to the GPU.
 ///
-/// Clears the existing light data, adds each entity's light, then updates the
-/// storage buffer.
-///
 /// # Errors
 ///
-/// - [`SystemError`] wrapping [`RendererError::ResourceNotFound`] if the
-///   `ActiveGraphicsBackend` resource is missing or already borrowed.
-/// - [`SystemError`] wrapping [`RendererError::ResourceNotFound`] if the
-///   [`RendererLights`] resource is missing or already borrowed.
-/// - [`SystemError`] wrapping [`RendererError::World`] if querying `(Light, Transform)`
-///   entities fails with [`WorldError::Query`](crate::ecs::world::WorldError::Query).
-/// - [`SystemError`] wrapping [`RendererError::Backend`] if the backend fails to
-///   update the storage buffer.
+/// - [`RendererError::ResourceNotFound`] if a required ECS resource is missing or already borrowed.
+/// - [`RendererError::World`] if querying components fails.
+/// - [`RendererError::Backend`] if updating the storage buffer fails.
 ///
 /// # Panics
 ///
-/// Panics if the world contains more than [`MAX_LIGHT_COUNT`] (4) lights, as
-/// each light is added via [`RendererLights::add_light_data`], which performs
-/// unchecked indexing beyond the fixed-size light array.
+/// Panics if the world contains more than [`MAX_LIGHT_COUNT`] lights.
 pub fn update_light_data(ctx: Ctx) -> Result<(), SystemError> {
     let mut backend = get_resource_mut::<ActiveGraphicsBackend>(ctx.resources)?;
     let mut light_data = get_resource_mut::<RendererLights>(ctx.resources)?;

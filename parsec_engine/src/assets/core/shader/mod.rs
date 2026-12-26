@@ -1,8 +1,4 @@
-//! Shader type, source file handler and asset definitions.
-//!
-//! Defines the shader asset types, cooking and loading implementations, and
-//! error types used when compiling shader source into SPIR-V and building
-//! graphics shader modules.
+//! Module responsible for defining shader assets.
 
 use crate::{
     assets::{Asset, library::AssetLibrary},
@@ -80,23 +76,6 @@ impl Asset for Shader {
 
     const ASSET_TYPE: &'static str = "shader";
 
-    /// Compiles the shader source into cooked SPIR-V data.
-    ///
-    /// # Errors
-    ///
-    /// - [`ShaderCookError::CompilerInitialization`] if creating the
-    ///   `shaderc::Compiler` fails with a `shaderc::Error`.
-    /// - [`ShaderCookError::Compilation`] if `compile_into_spirv` fails with a
-    ///   `shaderc::Error`.
-    /// - [`ShaderCookError::InvalidShaderExtension`] if the extension is not
-    ///   `"vert"` or `"frag"` when resolving the shader stage type.
-    /// - [`ShaderCookError::Reinterpret`] if reinterpreting the compiled SPIR-V
-    ///   output fails with a [`ShaderError`].
-    ///
-    /// # Panics
-    ///
-    /// Panics if `input_data.shader_extension` is not `"vert"` or `"frag"`,
-    /// as the match selecting the shader kind panics on an invalid extension.
     fn cook(input_data: Self::Input) -> Result<Self::Cooked, Self::CookError> {
         let compiler = shaderc::Compiler::new().map_err(ShaderCookError::CompilerInitialization)?;
         let spv = compiler
@@ -121,14 +100,6 @@ impl Asset for Shader {
         Ok(CookedShader { shader_type, spirv_compiled_code: code })
     }
 
-    /// Loads a cooked shader into a shader asset.
-    ///
-    /// # Errors
-    ///
-    /// - [`ShaderLoadError::GraphicsBackendNotFound`] if no
-    ///   [`ActiveGraphicsBackend`] is available in the resources.
-    /// - [`ShaderLoadError::Build`] if building the shader module fails with a
-    ///   [`ShaderError`].
     fn load(
         cooked: Self::Cooked,
         _assets: &mut AssetLibrary,

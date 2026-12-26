@@ -1,4 +1,4 @@
-//! Modele responsible managing the lifecycle of an application.
+//! Module responsible for managing the lifecycle of an application.
 
 use crate::{
     assets::library::AssetLibrary,
@@ -51,17 +51,14 @@ impl App {
         }
     }
 
-    /// Runs the application, either cooking all assets when `PARSEC_COOK_ASSETS` is set at
-    /// compile time or starting the platform event loop and dispatching systems.
+    /// Runs the application, either cooking assets when `PARSEC_COOK_ASSETS` is set or
+    /// starting the platform event loop.
     ///
     /// # Errors
     ///
     /// - [`SystemError`] wrapping [`AssetError::Cook`](crate::assets::AssetError::Cook) if
-    ///   `PARSEC_COOK_ASSETS` is set and [`AssetLibrary::cook_all`] fails to cook any registered
-    ///   asset.
-    /// - [`SystemError`] wrapping [`AppError::EventLoop`] if creating the winit event loop with
-    ///   `EventLoop::new` or running it with `run_app` fails with a
-    ///   [`winit::error::EventLoopError`].
+    ///   asset cooking fails.
+    /// - [`SystemError`] wrapping [`AppError::EventLoop`] if the platform event loop fails.
     pub fn execute(&mut self) -> Result<(), SystemError> {
         if option_env!("PARSEC_COOK_ASSETS").is_some() {
             self.assets.cook_all()?;
