@@ -6,7 +6,7 @@ use crate::{
     graphics::{
         ActiveGraphicsBackend,
         shader_module::{
-            ShaderError, ShaderModule, ShaderModuleBuilder, ShaderType, reinterpret_shader_code,
+            ShaderError, ShaderModule, ShaderModuleBuilder, ShaderType,
         },
     },
 };

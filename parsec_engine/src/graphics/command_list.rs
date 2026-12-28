@@ -13,7 +13,7 @@ use crate::{
 };
 
 /// A single graphics command recorded in a command list.
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub enum Command {
     /// Begins a command list.
     Begin,
@@ -46,7 +46,7 @@ pub enum Command {
 }
 
 /// A list of recorded graphics commands identified by an ID.
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct CommandList {
     id: u32,
     commands: Vec<Command>,

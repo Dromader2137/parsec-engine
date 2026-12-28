@@ -1,6 +1,6 @@
 //! Module responsible for defining the camera component.
 
-use crate::{create_counter, ecs::world::component::Component, utils::IdType};
+use crate::{create_counter, ecs::world::component::Component, utils::{IdType, identifiable::Identifiable}};
 
 /// ECS component describing a camera used by the renderer.
 #[derive(Debug, Component)]
@@ -25,7 +25,10 @@ impl Camera {
             far_clipping_plane,
         }
     }
+}
 
-    /// Returns the unique identifier of the camera.
-    pub fn camera_id(&self) -> u32 { self.camera_id }
+impl Identifiable for Camera {
+    fn id(&self) -> IdType {
+        self.camera_id
+    }
 }

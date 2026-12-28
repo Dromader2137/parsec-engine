@@ -4,7 +4,7 @@ use crate::{
     create_counter,
     ecs::world::component::Component,
     math::{quat::Quat, vec::Vec3f},
-    utils::IdType,
+    utils::{IdType, identifiable::Identifiable},
 };
 
 /// Stores the spatial position, scale, and rotation of an entity in the scene.
@@ -25,7 +25,8 @@ impl Transform {
     pub fn new(position: Vec3f, scale: Vec3f, rotation: Quat) -> Transform {
         Transform { transform_id: ID_COUNTER.next(), position, scale, rotation }
     }
+}
 
-    /// Returns the unique identifier of the transform.
-    pub fn transform_id(&self) -> u32 { self.transform_id }
+impl Identifiable for Transform {
+    fn id(&self) -> IdType { self.transform_id }
 }

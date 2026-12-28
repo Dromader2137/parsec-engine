@@ -1,6 +1,6 @@
 //! Module responsible for defining GPU semaphores.
 
-use crate::graphics::backend::BackendError;
+use crate::graphics::{ActiveGraphicsBackend, backend::BackendError};
 
 /// A opaque handle identifying a GPU semaphore.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -16,6 +16,11 @@ impl GpuSemaphore {
 
     /// Returns the backend-assigned identifier for this semaphore.
     pub fn id(&self) -> u32 { self.id }
+
+    pub fn destroy(self, backend: &mut ActiveGraphicsBackend) -> Result<(), GpuSemaphoreError> {
+        backend.delete_gpu_semaphore(self)?;
+        Ok(())
+    }
 }
 
 /// Errors that can occur when working with a semaphore.

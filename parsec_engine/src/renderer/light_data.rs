@@ -1,24 +1,18 @@
 //! Module responsible for per-frame light data and its GPU storage buffer.
 
 use crate::{
-    ctx::Ctx,
-    error::SystemError,
-    graphics::{
+    ctx::Ctx, error::{NoneToErr, SystemError}, graphics::{
         ActiveGraphicsBackend,
         buffer::{Buffer, BufferBuilder, BufferContent, BufferUsage},
         pipeline::{
             PipelineBindingType, PipelineResource, PipelineResourceBindingLayout,
             PipelineResourceLayout, PipelineResourceLayoutBuilder, PipelineShaderStage,
         },
-    },
-    math::{
+    }, math::{
         mat::Matrix4f,
         vec::{Vec2f, Vec3f, Vec4f},
-    },
-    renderer::{
-        RendererError,
-        components::{light::Light, transform::Transform},
-        get_resource_mut,
+    }, renderer::{
+        Renderer, RendererError, components::{light::Light, transform::Transform},
     },
 };
 
@@ -163,14 +157,14 @@ impl RendererLights {
 ///
 /// Panics if the world contains more than [`MAX_LIGHT_COUNT`] lights.
 pub fn update_light_data(ctx: Ctx) -> Result<(), SystemError> {
-    let mut backend = get_resource_mut::<ActiveGraphicsBackend>(ctx.resources)?;
-    let mut light_data = get_resource_mut::<RendererLights>(ctx.resources)?;
+    let mut backend = ctx.resources.get_mut::<ActiveGraphicsBackend>().to_err()?;
+    let mut renderer = ctx.resources.get_mut::<Renderer>().to_err()?;
     let mut lights = ctx.world.query::<(Light, Transform)>().map_err(RendererError::from)?;
 
-    light_data.clear_data();
+    renderer.light.clear_data();
     for (_, (light, transfrom)) in lights.iter() {
-        light_data.add_light_data(transfrom.position, light.direction, light.up, light.color, 20.0);
+        renderer.light.add_light_data(transfrom.position, light.direction, light.up, light.color, 20.0);
     }
-    light_data.update_buffer(&mut backend)?;
+    renderer.light.update_buffer(&mut backend)?;
     Ok(())
 }

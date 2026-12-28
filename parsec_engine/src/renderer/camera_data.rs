@@ -1,10 +1,10 @@
-use std::collections::HashMap;
+use std::collections::hash_map::Entry;
 
 use crate::{
     create_counter,
     ctx::Ctx,
     ecs::world::query::Mut,
-    error::SystemError,
+    error::{NoneToErr, SystemError},
     graphics::{
         ActiveGraphicsBackend,
         buffer::{Buffer, BufferBuilder, BufferContent, BufferUsage},
@@ -15,24 +15,16 @@ use crate::{
         window::Window,
     },
     math::mat::Matrix4f,
-    renderer::{RendererError, components::camera::Camera, get_resource, get_resource_mut},
-    utils::{
-        IdType,
-        identifiable::{IdStore, Identifiable},
-    },
+    renderer::{Renderer, RendererError, components::camera::Camera},
+    utils::{IdType, identifiable::Identifiable},
 };
 
 pub struct CameraData {
     camera_data_id: IdType,
     pub projection_matrix: Matrix4f,
     pub projection_buffer: Buffer,
-    #[allow(unused)]
     projection_layout: PipelineResourceLayout,
     pub projection_resource: PipelineResource,
-}
-
-pub struct CameraDataManager {
-    pub component_to_data: HashMap<u32, u32>,
 }
 
 create_counter! {ID_COUNTER}
@@ -79,16 +71,13 @@ impl Identifiable for CameraData {
 }
 
 pub fn add_camera_data(ctx: Ctx) -> Result<(), SystemError> {
-    let window = get_resource::<Window>(ctx.resources)?;
-    let mut backend = get_resource_mut::<ActiveGraphicsBackend>(ctx.resources)?;
-    let mut cameras_data = get_resource_mut::<IdStore<CameraData>>(ctx.resources)?;
-    let mut camera_data_manager = get_resource_mut::<CameraDataManager>(ctx.resources)?;
-    let mut cameras = ctx.world.query::<Mut<Camera>>().map_err(RendererError::from)?;
+    let window = ctx.resources.get::<Window>().to_err()?;
+    let mut backend = ctx.resources.get_mut::<ActiveGraphicsBackend>().to_err()?;
+    let mut renderer = ctx.resources.get_mut::<Renderer>().to_err()?;
+    let mut cameras = ctx.world.query::<Mut<Camera>>()?;
 
     for (_, camera) in cameras.iter() {
-        if let std::collections::hash_map::Entry::Vacant(e) =
-            camera_data_manager.component_to_data.entry(camera.camera_id())
-        {
+        if let Entry::Vacant(e) = renderer.cameras.entry(camera.id()) {
             let camera_data = CameraData::new(
                 &mut backend,
                 &window,
@@ -96,8 +85,7 @@ pub fn add_camera_data(ctx: Ctx) -> Result<(), SystemError> {
                 camera.near_clipping_plane,
                 camera.far_clipping_plane,
             )?;
-            let data_id = cameras_data.push(camera_data);
-            e.insert(data_id);
+            e.insert(camera_data);
         }
     }
 
@@ -105,18 +93,14 @@ pub fn add_camera_data(ctx: Ctx) -> Result<(), SystemError> {
 }
 
 pub fn update_camera_data(ctx: Ctx) -> Result<(), SystemError> {
-    let window = get_resource::<Window>(ctx.resources)?;
-    let mut backend = get_resource_mut::<ActiveGraphicsBackend>(ctx.resources)?;
-    let mut cameras_data = get_resource_mut::<IdStore<CameraData>>(ctx.resources)?;
-    let camera_data_manager = get_resource::<CameraDataManager>(ctx.resources)?;
-    let mut cameras = ctx.world.query::<Camera>().map_err(RendererError::from)?;
+    let window = ctx.resources.get::<Window>().to_err()?;
+    let mut backend = ctx.resources.get_mut::<ActiveGraphicsBackend>().to_err()?;
+    let mut renderer = ctx.resources.get_mut::<Renderer>().to_err()?;
+    let mut cameras = ctx.world.query::<Mut<Camera>>()?;
 
     let aspect_ratio = window.aspect_ratio();
     for (_, camera) in cameras.iter() {
-        if let Some(data_id) = camera_data_manager.component_to_data.get(&camera.camera_id()) {
-            let camera_data = cameras_data
-                .get_mut(*data_id)
-                .ok_or(RendererError::CameraDataNotFound(*data_id))?;
+        if let Some(camera_data) = renderer.cameras.get_mut(camera.id()) {
             camera_data.projection_matrix = Matrix4f::perspective(
                 camera.vertical_fov,
                 aspect_ratio,

@@ -1,7 +1,5 @@
 //! Module responsible for the built-in renderer.
 
-use std::{any::type_name, collections::HashMap};
-
 mod camera_data;
 pub mod components;
 mod depth_image;
@@ -19,45 +17,461 @@ mod transform_data;
 use sync::{RendererFrameSync, RendererImageSync};
 
 use crate::{
-    ctx::Ctx,
-    ecs::{
-        resources::{
-            ResourceError, ResourceMarker, Resources,
-            resource::{Resource, ResourceMut},
-        },
-        world::WorldError,
-    },
-    error::SystemError,
-    graphics::{
+    ctx::Ctx, ecs::{resources::ResourceError, world::WorldError}, error::{NoneToErr, SystemError}, graphics::{
         ActiveGraphicsBackend, EventLoopAccessError,
         backend::BackendError,
         buffer::BufferError,
         command_list::{Command, CommandList},
         framebuffer::{Framebuffer, FramebufferBuilder, FramebufferError},
+        gpu_cpu_fence::GpuCpuFenceError,
+        gpu_semaphore::GpuSemaphoreError,
         image::{ImageError, ImageFormat, ImageSize},
         pipeline::{DefaultVertex, PipelineError},
         renderpass::{
             Renderpass, RenderpassAttachment, RenderpassAttachmentLoadOp,
             RenderpassAttachmentStoreOp, RenderpassAttachmentType, RenderpassBuilder,
-            RenderpassClearValue, RenderpassError, RenderpassHandle,
+            RenderpassClearValue, RenderpassError,
         },
         shader_module::ShaderError,
         window::{Window, WindowError},
-    },
-    renderer::{
-        camera_data::{CameraData, CameraDataManager},
-        depth_image::DepthImage,
-        draw_queue::{Draw, MeshAndMaterial},
-        integrated_image::IntegratedImageError,
-        light_data::RendererLights,
-        material_data::{MaterialBase, MaterialData},
-        mesh_data::MeshData,
-        present_image::PresentImage,
-        shadow::RendererShadows,
-        transform_data::{TransformData, TransformDataManager},
-    },
-    utils::identifiable::IdStore,
+    }, renderer::{
+        camera_data::CameraData, components::{camera::Camera, mesh_renderer::MeshRenderer, transform::Transform}, depth_image::DepthImage, draw_queue::{Draw, MeshAndMaterial}, integrated_image::IntegratedImageError, light_data::RendererLights, material_data::{MaterialBase, MaterialData}, mesh_data::MeshData, present_image::PresentImage, shadow::RendererShadows, transform_data::TransformData,
+    }, utils::identifiable::{IdStore, Identifiable},
 };
+
+pub struct Renderer {
+    pub shadow: RendererShadows,
+    pub light: RendererLights,
+    pub renderpass: Renderpass,
+    pub present_images: Vec<PresentImage>,
+    pub depth_image: DepthImage,
+    pub framebuffers: Vec<Framebuffer>,
+    frame_sync: Vec<RendererFrameSync>,
+    image_sync: Vec<RendererImageSync>,
+    pub command_lists: Vec<CommandList>,
+    pub current_frame: u8,
+    pub frames_in_flight: u8,
+    pub draw_queue: Vec<Draw>,
+    pub(super) meshes: IdStore<MeshData<DefaultVertex>>,
+    pub(super) material_bases: IdStore<MaterialBase>,
+    pub(super) materials: IdStore<MaterialData>,
+    pub(super) transforms: IdStore<TransformData>,
+    pub(super) cameras: IdStore<CameraData>,
+}
+
+impl Renderer {
+    #[allow(clippy::too_many_arguments)]
+    fn new(
+        shadow: RendererShadows,
+        light: RendererLights,
+        renderpass: Renderpass,
+        present_images: Vec<PresentImage>,
+        depth_image: DepthImage,
+        framebuffers: Vec<Framebuffer>,
+        frame_sync: Vec<RendererFrameSync>,
+        image_sync: Vec<RendererImageSync>,
+        command_lists: Vec<CommandList>,
+        frames_in_flight: u8,
+    ) -> Self {
+        Self {
+            shadow,
+            light,
+            renderpass,
+            present_images,
+            depth_image,
+            framebuffers,
+            frame_sync,
+            image_sync,
+            command_lists,
+            current_frame: 0,
+            frames_in_flight,
+            draw_queue: Vec::new(),
+            meshes: IdStore::new(),
+            material_bases: IdStore::new(),
+            materials: IdStore::new(),
+            transforms: IdStore::new(),
+            cameras: IdStore::new(),
+        }
+    }
+
+    pub fn destroy(mut self, backend: &mut ActiveGraphicsBackend) -> Result<(), RendererError> {
+        self.shadow.destroy(backend)?;
+        self.light.destroy(backend)?;
+        self.renderpass.destroy(backend)?;
+        self.depth_image.destroy(backend)?;
+        let images = self.present_images.len();
+        let frames = self.frames_in_flight as usize;
+        for x in self.frame_sync.drain(0..frames) {
+            x.destroy(backend)?;
+        }
+        for x in self.image_sync.drain(0..images) {
+            x.destroy(backend)?;
+        }
+        for (_, x) in self.meshes.drain() {
+            x.destroy(backend)?;
+        }
+        for (_, x) in self.material_bases.drain() {
+            x.destroy(backend)?;
+        }
+        for (_, x) in self.transforms.drain() {
+            x.destroy(backend)?;
+        }
+        for (_, x) in self.cameras.drain() {
+            x.destroy(backend)?;
+        }
+        Ok(())
+    }
+}
+
+fn create_frame_sync(
+    backend: &mut ActiveGraphicsBackend,
+    frames_in_flight: usize,
+) -> Result<Vec<RendererFrameSync>, BackendError> {
+    (0..frames_in_flight).map(|_| RendererFrameSync::new(backend)).collect()
+}
+
+fn create_image_sync(
+    backend: &mut ActiveGraphicsBackend,
+    image_count: usize,
+) -> Result<Vec<RendererImageSync>, BackendError> {
+    (0..image_count).map(|_| RendererImageSync::new(backend)).collect()
+}
+
+fn create_commad_lists(
+    backend: &mut ActiveGraphicsBackend,
+    frames_in_flight: usize,
+) -> Result<Vec<CommandList>, BackendError> {
+    (0..frames_in_flight).map(|_| backend.create_command_list()).collect()
+}
+
+/// ECS resource flag indicating that size-dependent renderer resources must be recreated.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct ResizeFlag(
+    /// Whether a resize is pending.
+    pub bool,
+);
+
+/// Initializes the built-in renderer and registers its ECS resources.
+///
+/// # Errors
+///
+/// - [`RendererError::ResourceNotFound`] if a required ECS resource is missing or already borrowed.
+/// - [`RendererError::Renderpass`], [`RendererError::Image`], [`RendererError::Framebuffer`], [`RendererError::Shader`], [`RendererError::Pipeline`], [`RendererError::IntegratedImage`], [`RendererError::Buffer`], or [`RendererError::Backend`] if creating a renderer resource fails.
+pub fn init_renderer(ctx: Ctx) -> Result<(), SystemError> {
+    let renderer = {
+        let mut backend = ctx.resources.get_mut::<ActiveGraphicsBackend>().to_err()?;
+        let window = ctx.resources.get::<Window>().to_err()?;
+
+        let shadow = RendererShadows::new(&mut backend)?;
+        let light = RendererLights::new(&mut backend)?;
+
+        let surface_format = backend.get_surface_format();
+        let renderpass = RenderpassBuilder::new()
+            .attachment(RenderpassAttachment {
+                attachment_type: RenderpassAttachmentType::Color,
+                image_format: surface_format,
+                clear_value: RenderpassClearValue::Color(0.0, 0.0, 0.0, 0.0),
+                load_op: RenderpassAttachmentLoadOp::Clear,
+                store_op: RenderpassAttachmentStoreOp::Store,
+            })
+            .attachment(RenderpassAttachment {
+                attachment_type: RenderpassAttachmentType::Depth,
+                image_format: ImageFormat::D32,
+                clear_value: RenderpassClearValue::Depth(1.0),
+                load_op: RenderpassAttachmentLoadOp::Clear,
+                store_op: RenderpassAttachmentStoreOp::DontCare,
+            })
+            .build(&mut backend)?;
+        let present_image_handles = backend.present_images();
+        let present_images = present_image_handles
+            .into_iter()
+            .map(|img| PresentImage::new(&mut backend, img))
+            .collect::<Result<Vec<_>, _>>()?;
+        let depth_image = DepthImage::new(&mut backend, ImageSize::new(window.size())?)?;
+        let framebuffers = present_images
+            .iter()
+            .map(|present_image| {
+                FramebufferBuilder::new()
+                    .attachment(present_image.image_view_handle())
+                    .attachment(depth_image.image_view_handle())
+                    .size(window.size())
+                    .renderpass(renderpass.handle())
+                    .build(&mut backend)
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        let frames_in_flight = 3;
+        let frame_sync = create_frame_sync(&mut backend, frames_in_flight)?;
+        let image_sync = create_image_sync(&mut backend, present_images.len())?;
+        let command_lists = create_commad_lists(&mut backend, frames_in_flight)?;
+
+        Renderer::new(
+            shadow,
+            light,
+            renderpass,
+            present_images,
+            depth_image,
+            framebuffers,
+            frame_sync,
+            image_sync,
+            command_lists,
+            3,
+        )
+    };
+    ctx.resources.add(renderer);
+    ctx.resources.add_dependency::<Renderer, ActiveGraphicsBackend>()?;
+    Ok(())
+}
+
+fn recreate_size_dependent_components(
+    backend: &mut ActiveGraphicsBackend,
+    window: &Window,
+    renderer: &mut Renderer,
+) -> Result<(), RendererError> {
+    backend.wait_idle();
+    backend.handle_resize(window)?;
+
+    let new_swapchain_image_handles = backend.present_images();
+    for (new_present_image_handle, present_image) in
+        new_swapchain_image_handles.into_iter().zip(renderer.present_images.iter_mut())
+    {
+        present_image.recreate(backend, new_present_image_handle)?;
+    }
+    renderer.depth_image.recreate(backend, ImageSize::new(window.size())?)?;
+    let mut new_framebuffers = renderer
+        .present_images
+        .iter()
+        .map(|present_image| {
+            FramebufferBuilder::new()
+                .attachment(present_image.image_view_handle())
+                .attachment(renderer.depth_image.image_view_handle())
+                .size(window.size())
+                .renderpass(renderer.renderpass.handle())
+                .build(backend)
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+
+    for framebuffer in renderer.framebuffers.drain(0..renderer.framebuffers.len()) {
+        framebuffer.destroy(backend)?;
+    }
+
+    renderer.framebuffers.append(&mut new_framebuffers);
+    Ok(())
+}
+
+/// Renders the current frame and presents it to the window.
+///
+/// Returns successfully without rendering if the window is minimized or a resize is being applied.
+///
+/// # Errors
+///
+/// - [`RendererError::ResourceNotFound`] if a required ECS resource is missing or already borrowed.
+/// - [`RendererError::MeshDataNotFound`], [`RendererError::MaterialDataNotFound`], [`RendererError::MaterialBaseNotFound`], [`RendererError::CameraDataNotFound`], or [`RendererError::TransformDataNotFound`] if a draw references an unknown ID.
+/// - [`RendererError::Backend`], [`RendererError::Image`], [`RendererError::Framebuffer`], or [`RendererError::Renderpass`] if resizing or rendering fails.
+///
+/// # Panics
+///
+/// Panics if the current frame or present index is out of range for the renderer's synchronization objects, framebuffers, or command lists.
+pub fn render(ctx: Ctx) -> Result<(), SystemError> {
+    let mut backend = ctx.resources.get_mut::<ActiveGraphicsBackend>().to_err()?;
+    let window = ctx.resources.get::<Window>().to_err()?;
+    let mut renderer = ctx.resources.get_mut::<Renderer>().to_err()?;
+    let mut resize_flag = ctx.resources.get_mut::<ResizeFlag>().to_err()?;
+
+    if window.minimized() {
+        return Ok(());
+    }
+
+    if resize_flag.0 {
+        recreate_size_dependent_components(&mut backend, &window, &mut renderer)?;
+        resize_flag.0 = false;
+        return Ok(());
+    }
+
+    let command_buffer_fence =
+        renderer.frame_sync[renderer.current_frame as usize].command_buffer_fence;
+    backend.wait_fence(command_buffer_fence)?;
+
+    let present_index = backend.start_frame(
+        renderer.frame_sync[renderer.current_frame as usize].image_available_semaphore,
+    )?;
+    backend
+        .reset_fence(renderer.frame_sync[renderer.current_frame as usize].command_buffer_fence)?;
+    let current_frame = renderer.current_frame;
+
+    renderer.command_lists[current_frame as usize].reset();
+    let mut command_list = renderer.command_lists[current_frame as usize].clone();
+
+    //
+    //  SHADOW PASS
+    //
+
+    let shadow = &renderer.shadow;
+    let light = &renderer.light;
+    command_list.cmd(Command::Begin);
+    command_list
+        .cmd(Command::BeginRenderpass(shadow.renderpass.handle(), shadow.framebuffer.handle()));
+    for draw in renderer.draw_queue.iter() {
+        match draw {
+            Draw::MeshAndMaterial(MeshAndMaterial {
+                mesh,
+                camera,
+                camera_transform,
+                transform,
+                ..
+            }) => {
+                let material = shadow.material();
+                let material_base = shadow.material_base();
+                let mesh =
+                    renderer.meshes.get(*mesh).ok_or(RendererError::MeshDataNotFound(*mesh))?;
+                let camera = renderer
+                    .cameras
+                    .get(*camera)
+                    .ok_or(RendererError::CameraDataNotFound(*camera))?;
+                let camera_transform = renderer
+                    .transforms
+                    .get(*camera_transform)
+                    .ok_or(RendererError::TransformDataNotFound(*camera_transform))?;
+                let transform = renderer
+                    .transforms
+                    .get(*transform)
+                    .ok_or(RendererError::TransformDataNotFound(*transform))?;
+                material.bind(
+                    &mut command_list,
+                    material_base,
+                    camera,
+                    camera_transform,
+                    transform,
+                    light,
+                    shadow,
+                );
+                mesh.record_commands_instanced(&mut command_list, light.data.light_count);
+            },
+        }
+    }
+    command_list.cmd(Command::EndRenderpass);
+
+    //
+    //  FORWARD COLOR PASS
+    //
+
+    let framebuffer = &renderer.framebuffers[present_index as usize];
+    let renderpass = &renderer.renderpass;
+    command_list.cmd(Command::BeginRenderpass(renderpass.handle(), framebuffer.handle()));
+    for draw in renderer.draw_queue.iter() {
+        match draw {
+            Draw::MeshAndMaterial(MeshAndMaterial {
+                mesh,
+                material,
+                camera,
+                camera_transform,
+                transform,
+            }) => {
+                let material = renderer
+                    .materials
+                    .get(*material)
+                    .ok_or(RendererError::MaterialDataNotFound(*material))?;
+                let material_base = renderer
+                    .material_bases
+                    .get(material.material_base_id())
+                    .ok_or(RendererError::MaterialBaseNotFound(material.material_base_id()))?;
+                let mesh =
+                    renderer.meshes.get(*mesh).ok_or(RendererError::MeshDataNotFound(*mesh))?;
+                let camera = renderer
+                    .cameras
+                    .get(*camera)
+                    .ok_or(RendererError::CameraDataNotFound(*camera))?;
+                let camera_transform = renderer
+                    .transforms
+                    .get(*camera_transform)
+                    .ok_or(RendererError::TransformDataNotFound(*camera_transform))?;
+                let transform = renderer
+                    .transforms
+                    .get(*transform)
+                    .ok_or(RendererError::TransformDataNotFound(*transform))?;
+                material.bind(
+                    &mut command_list,
+                    material_base,
+                    camera,
+                    camera_transform,
+                    transform,
+                    light,
+                    shadow,
+                );
+                mesh.record_commands(&mut command_list);
+            },
+        }
+    }
+    command_list.cmd(Command::EndRenderpass);
+
+    command_list.cmd(Command::End);
+
+    backend.submit_commands(
+        &command_list,
+        &[renderer.frame_sync[current_frame as usize].image_available_semaphore],
+        &[renderer.image_sync[present_index as usize].rendering_complete_semaphore],
+        renderer.frame_sync[current_frame as usize].command_buffer_fence,
+    )?;
+
+    backend.end_frame(
+        &[renderer.image_sync[present_index as usize].rendering_complete_semaphore],
+        present_index,
+    )?;
+
+    renderer.current_frame = (current_frame + 1) % renderer.frames_in_flight;
+    renderer.command_lists[current_frame as usize] = command_list;
+    Ok(())
+}
+
+#[derive(Debug, thiserror::Error)]
+#[non_exhaustive]
+enum EnqueueMeshDrawError {
+    #[error("mesh asset not loaded")]
+    MeshAssetNotLoaded,
+    #[error("material asset not loaded")]
+    MaterialAssetNotLoaded,
+}
+
+fn enqueue_mesh_draw(ctx: Ctx) -> Result<(), SystemError> {
+    let mut renderer = ctx.resources.get_mut::<Renderer>().to_err()?;
+    let mut cameras = ctx.world.query::<(Transform, Camera)>()?;
+    let mut mesh_renderers = ctx.world.query::<(Transform, MeshRenderer)>()?;
+
+    for (_, (camera_transform, camera)) in cameras.iter() {
+        for (_, (transform, mesh_renderer)) in mesh_renderers.iter() {
+            let mesh_asset = mesh_renderer
+                .mesh
+                .resolve(ctx.assets)
+                .ok_or(EnqueueMeshDrawError::MeshAssetNotLoaded)?;
+            let material_asset = mesh_renderer
+                .material
+                .resolve(ctx.assets)
+                .ok_or(EnqueueMeshDrawError::MaterialAssetNotLoaded)?;
+
+            renderer.draw_queue.push(Draw::MeshAndMaterial(MeshAndMaterial {
+                mesh: mesh_asset.data_id,
+                material: material_asset.material_id,
+                camera: camera.id(),
+                camera_transform: camera_transform.id(),
+                transform: transform.id(),
+            }));
+        }
+    }
+    Ok(())
+}
+
+fn clear_queue(ctx: Ctx) -> Result<(), SystemError> {
+    ctx.resources.get_mut::<Renderer>().to_err()?.draw_queue.clear();
+    Ok(())
+}
+
+fn destroy_renderer(ctx: Ctx) -> Result<(), SystemError> {
+    let renderer = ctx.resources.remove::<Renderer>()?;
+    let mut backend = ctx.resources.get_mut::<ActiveGraphicsBackend>().to_err()?;
+
+    backend.wait_idle();
+    renderer.destroy(&mut backend)?;
+    Ok(())
+}
 
 /// Errors produced by the built-in renderer.
 #[derive(Debug, thiserror::Error)]
@@ -102,6 +516,12 @@ pub enum RendererError {
     /// An image error occurred.
     #[error(transparent)]
     Image(#[from] ImageError),
+    /// A fence error occurred.
+    #[error(transparent)]
+    Fence(#[from] GpuCpuFenceError),
+    /// A semaphore error occurred.
+    #[error(transparent)]
+    Semaphore(#[from] GpuSemaphoreError),
     /// An integrated image error occurred.
     #[error(transparent)]
     IntegratedImage(#[from] IntegratedImageError),
@@ -123,373 +543,4 @@ pub enum RendererError {
     /// A material asset has not been loaded.
     #[error("material asset not loaded")]
     MaterialAssetNotLoaded,
-}
-
-fn get_resource<R: ResourceMarker>(
-    resources: &Resources,
-) -> Result<Resource<'_, R>, RendererError> {
-    resources.get::<R>().ok_or(RendererError::ResourceNotFound(type_name::<R>()))
-}
-
-fn get_resource_mut<R: ResourceMarker>(
-    resources: &Resources,
-) -> Result<ResourceMut<'_, R>, RendererError> {
-    resources.get_mut::<R>().ok_or(RendererError::ResourceNotFound(type_name::<R>()))
-}
-
-fn create_frame_sync(
-    backend: &mut ActiveGraphicsBackend,
-    frames_in_flight: usize,
-) -> Result<Vec<RendererFrameSync>, BackendError> {
-    (0..frames_in_flight).map(|_| RendererFrameSync::new(backend)).collect()
-}
-
-fn create_image_sync(
-    backend: &mut ActiveGraphicsBackend,
-    image_count: usize,
-) -> Result<Vec<RendererImageSync>, BackendError> {
-    (0..image_count).map(|_| RendererImageSync::new(backend)).collect()
-}
-
-fn create_commad_lists(
-    backend: &mut ActiveGraphicsBackend,
-    frames_in_flight: usize,
-) -> Result<Vec<CommandList>, BackendError> {
-    (0..frames_in_flight).map(|_| backend.create_command_list()).collect()
-}
-
-/// ECS resource flag indicating that size-dependent renderer resources must be recreated.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub struct ResizeFlag(
-    /// Whether a resize is pending.
-    pub bool,
-);
-/// ECS resource storing the index of the frame currently being rendered.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub struct RendererCurrentFrame(
-    /// Current frame index within the frames-in-flight cycle.
-    pub u32,
-);
-/// ECS resource storing the number of frames that can be in flight at once.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub struct RendererFramesInFlight(
-    /// Number of frames in flight.
-    pub u32,
-);
-/// ECS resource holding the main renderpass used by the renderer.
-#[derive(Debug, Clone, PartialEq)]
-pub struct RendererMainRenderpass(
-    /// The main renderpass.
-    pub Renderpass,
-);
-/// ECS resource holding the swapchain present images managed by the renderer.
-#[derive(Debug)]
-pub struct RendererPresentImages(
-    /// The swapchain present images.
-    pub Vec<PresentImage>,
-);
-/// ECS resource holding the depth image used by the renderer.
-#[derive(Debug)]
-pub struct RendererDepthImage(
-    /// The depth image.
-    pub DepthImage,
-);
-/// ECS resource holding the framebuffers matching the swapchain images.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct RendererFramebuffers(
-    /// The renderer framebuffers.
-    pub Vec<Framebuffer>,
-);
-
-/// Initializes the built-in renderer and registers its ECS resources.
-///
-/// # Errors
-///
-/// - [`RendererError::ResourceNotFound`] if a required ECS resource is missing or already borrowed.
-/// - [`RendererError::Renderpass`], [`RendererError::Image`], [`RendererError::Framebuffer`], [`RendererError::Shader`], [`RendererError::Pipeline`], [`RendererError::IntegratedImage`], [`RendererError::Buffer`], or [`RendererError::Backend`] if creating a renderer resource fails.
-pub fn init_renderer(ctx: Ctx) -> Result<(), SystemError> { Ok(try_init_renderer(ctx)?) }
-
-fn try_init_renderer(ctx: Ctx) -> Result<(), RendererError> {
-    let mut backend = get_resource_mut::<ActiveGraphicsBackend>(ctx.resources)?;
-    let window = get_resource::<Window>(ctx.resources)?;
-
-    let surface_format = backend.get_surface_format();
-
-    let renderpass = RenderpassBuilder::new()
-        .attachment(RenderpassAttachment {
-            attachment_type: RenderpassAttachmentType::Color,
-            image_format: surface_format,
-            clear_value: RenderpassClearValue::Color(0.0, 0.0, 0.0, 0.0),
-            load_op: RenderpassAttachmentLoadOp::Clear,
-            store_op: RenderpassAttachmentStoreOp::Store,
-        })
-        .attachment(RenderpassAttachment {
-            attachment_type: RenderpassAttachmentType::Depth,
-            image_format: ImageFormat::D32,
-            clear_value: RenderpassClearValue::Depth(1.0),
-            load_op: RenderpassAttachmentLoadOp::Clear,
-            store_op: RenderpassAttachmentStoreOp::DontCare,
-        })
-        .build(&mut backend)?;
-    let swapchain_image_handles = backend.present_images();
-    let swapchain_images = swapchain_image_handles
-        .into_iter()
-        .map(|img| PresentImage::new(&mut backend, img))
-        .collect::<Result<Vec<_>, _>>()?;
-    let depth_image = DepthImage::new(&mut backend, ImageSize::new(window.size())?)?;
-    let framebuffers = swapchain_images
-        .iter()
-        .map(|present_image| {
-            FramebufferBuilder::new()
-                .attachment(present_image.image_view_handle())
-                .attachment(depth_image.image_view_handle())
-                .size(window.size())
-                .renderpass(renderpass.handle())
-                .build(&mut backend)
-        })
-        .collect::<Result<Vec<_>, _>>()?;
-    let frames_in_flight = 1;
-    let frame_sync = create_frame_sync(&mut backend, frames_in_flight)?;
-    let image_sync = create_image_sync(&mut backend, swapchain_images.len())?;
-    let command_lists = create_commad_lists(&mut backend, frames_in_flight)?;
-
-    let shadow_data = RendererShadows::new(&mut backend)?;
-    let light_data = RendererLights::new(&mut backend)?;
-
-    // Drop resource guards before mutating resources
-    drop(backend);
-    drop(window);
-
-    ctx.resources.add(shadow_data);
-    ctx.resources.add(light_data);
-    ctx.resources.add(RendererMainRenderpass(renderpass));
-    ctx.resources.add(RendererPresentImages(swapchain_images));
-    ctx.resources.add(RendererDepthImage(depth_image));
-    ctx.resources.add(RendererFramebuffers(framebuffers));
-    ctx.resources.add(frame_sync);
-    ctx.resources.add(image_sync);
-    ctx.resources.add(command_lists);
-    ctx.resources.add(RendererCurrentFrame(0));
-    ctx.resources.add(RendererFramesInFlight(frames_in_flight as u32));
-    ctx.resources.add(ResizeFlag(false));
-    ctx.resources.add(Vec::<Draw>::new());
-    ctx.resources.add(IdStore::<MeshData<DefaultVertex>>::new());
-    ctx.resources.add(IdStore::<MaterialBase>::new());
-    ctx.resources.add(IdStore::<MaterialData>::new());
-    ctx.resources.add(IdStore::<TransformData>::new());
-    ctx.resources.add(IdStore::<CameraData>::new());
-    ctx.resources.add(TransformDataManager { component_to_data: HashMap::new() });
-    ctx.resources.add(CameraDataManager { component_to_data: HashMap::new() });
-    Ok(())
-}
-
-fn recreate_size_dependent_components(
-    backend: &mut ActiveGraphicsBackend,
-    window: &Window,
-    present_images: &mut [PresentImage],
-    depth_image: &mut DepthImage,
-    framebuffers: &mut Vec<Framebuffer>,
-    renderpass: RenderpassHandle,
-) -> Result<(), RendererError> {
-    backend.wait_idle();
-    backend.handle_resize(window)?;
-
-    let new_swapchain_image_handles = backend.present_images();
-    for (new_present_image_handle, present_image) in
-        new_swapchain_image_handles.into_iter().zip(present_images.iter_mut())
-    {
-        present_image.recreate(backend, new_present_image_handle)?;
-    }
-    depth_image.recreate(backend, ImageSize::new(window.size())?)?;
-    let mut new_framebuffers = present_images
-        .iter()
-        .map(|present_image| {
-            FramebufferBuilder::new()
-                .attachment(present_image.image_view_handle())
-                .attachment(depth_image.image_view_handle())
-                .size(window.size())
-                .renderpass(renderpass)
-                .build(backend)
-        })
-        .collect::<Result<Vec<_>, _>>()?;
-
-    for framebuffer in framebuffers.drain(0..framebuffers.len()) {
-        framebuffer.destroy(backend)?;
-    }
-
-    framebuffers.append(&mut new_framebuffers);
-    Ok(())
-}
-
-/// Renders the current frame and presents it to the window.
-///
-/// Returns successfully without rendering if the window is minimized or a resize is being applied.
-///
-/// # Errors
-///
-/// - [`RendererError::ResourceNotFound`] if a required ECS resource is missing or already borrowed.
-/// - [`RendererError::MeshDataNotFound`], [`RendererError::MaterialDataNotFound`], [`RendererError::MaterialBaseNotFound`], [`RendererError::CameraDataNotFound`], or [`RendererError::TransformDataNotFound`] if a draw references an unknown ID.
-/// - [`RendererError::Backend`], [`RendererError::Image`], [`RendererError::Framebuffer`], or [`RendererError::Renderpass`] if resizing or rendering fails.
-///
-/// # Panics
-///
-/// Panics if the current frame or present index is out of range for the renderer's synchronization objects, framebuffers, or command lists.
-pub fn render(ctx: Ctx) -> Result<(), SystemError> { Ok(try_render(ctx)?) }
-
-fn try_render(ctx: Ctx) -> Result<(), RendererError> {
-    let mut backend = get_resource_mut::<ActiveGraphicsBackend>(ctx.resources)?;
-    let mut current_frame = get_resource_mut::<RendererCurrentFrame>(ctx.resources)?;
-    let mut resize = get_resource_mut::<ResizeFlag>(ctx.resources)?;
-    let frames_in_flight = get_resource_mut::<RendererFramesInFlight>(ctx.resources)?;
-    let window = get_resource::<Window>(ctx.resources)?;
-    let frame_sync = get_resource::<Vec<RendererFrameSync>>(ctx.resources)?;
-    let image_sync = get_resource::<Vec<RendererImageSync>>(ctx.resources)?;
-    let mut present_images = get_resource_mut::<RendererPresentImages>(ctx.resources)?;
-    let mut depth_image = get_resource_mut::<RendererDepthImage>(ctx.resources)?;
-    let renderpass = get_resource_mut::<RendererMainRenderpass>(ctx.resources)?;
-    let mut framebuffers = get_resource_mut::<RendererFramebuffers>(ctx.resources)?;
-    let mut command_lists = get_resource_mut::<Vec<CommandList>>(ctx.resources)?;
-    let draw_queue = get_resource::<Vec<Draw>>(ctx.resources)?;
-    let meshes_data = get_resource::<IdStore<MeshData<DefaultVertex>>>(ctx.resources)?;
-    let materials_data = get_resource::<IdStore<MaterialData>>(ctx.resources)?;
-    let material_bases = get_resource::<IdStore<MaterialBase>>(ctx.resources)?;
-    let transforms_data = get_resource::<IdStore<TransformData>>(ctx.resources)?;
-    let cameras_data = get_resource::<IdStore<CameraData>>(ctx.resources)?;
-    let shadows = get_resource::<RendererShadows>(ctx.resources)?;
-    let lights = get_resource::<RendererLights>(ctx.resources)?;
-
-    if window.minimized() {
-        return Ok(());
-    }
-
-    if resize.0 {
-        recreate_size_dependent_components(
-            &mut backend,
-            &window,
-            &mut present_images.0,
-            &mut depth_image.0,
-            &mut framebuffers.0,
-            renderpass.0.handle(),
-        )?;
-        resize.0 = false;
-        return Ok(());
-    }
-
-    let present_index =
-        backend.start_frame(frame_sync[current_frame.0 as usize].image_available_semaphore)?;
-    backend.reset_gpu_to_cpu_fence(frame_sync[current_frame.0 as usize].command_buffer_fence)?;
-
-    let command_list = &mut command_lists[current_frame.0 as usize];
-    let framebuffer = &mut framebuffers.0[present_index as usize];
-
-    command_list.reset();
-    command_list.cmd(Command::Begin);
-    command_list
-        .cmd(Command::BeginRenderpass(shadows.renderpass.handle(), shadows.framebuffer.handle()));
-
-    for draw in draw_queue.iter() {
-        match draw {
-            Draw::MeshAndMaterial(MeshAndMaterial {
-                mesh,
-                camera,
-                camera_transform,
-                transform,
-                ..
-            }) => {
-                let material = shadows.material();
-                let material_base = shadows.material_base();
-                let mesh = meshes_data.get(*mesh).ok_or(RendererError::MeshDataNotFound(*mesh))?;
-                let camera =
-                    cameras_data.get(*camera).ok_or(RendererError::CameraDataNotFound(*camera))?;
-                let camera_transform = transforms_data
-                    .get(*camera_transform)
-                    .ok_or(RendererError::TransformDataNotFound(*camera_transform))?;
-                let transform = transforms_data
-                    .get(*transform)
-                    .ok_or(RendererError::TransformDataNotFound(*transform))?;
-                material.bind(
-                    command_list,
-                    material_base,
-                    camera,
-                    camera_transform,
-                    transform,
-                    &lights,
-                    &shadows,
-                );
-                mesh.record_commands_instanced(command_list, lights.data.light_count);
-            },
-        }
-    }
-
-    command_list.cmd(Command::EndRenderpass);
-    command_list.cmd(Command::BeginRenderpass(renderpass.0.handle(), framebuffer.handle()));
-
-    for draw in draw_queue.iter() {
-        match draw {
-            Draw::MeshAndMaterial(MeshAndMaterial {
-                mesh,
-                material,
-                camera,
-                camera_transform,
-                transform,
-            }) => {
-                let material = materials_data
-                    .get(*material)
-                    .ok_or(RendererError::MaterialDataNotFound(*material))?;
-                let material_base = material_bases
-                    .get(material.material_base_id())
-                    .ok_or(RendererError::MaterialBaseNotFound(material.material_base_id()))?;
-                let mesh = meshes_data.get(*mesh).ok_or(RendererError::MeshDataNotFound(*mesh))?;
-                let camera =
-                    cameras_data.get(*camera).ok_or(RendererError::CameraDataNotFound(*camera))?;
-                let camera_transform = transforms_data
-                    .get(*camera_transform)
-                    .ok_or(RendererError::TransformDataNotFound(*camera_transform))?;
-                let transform = transforms_data
-                    .get(*transform)
-                    .ok_or(RendererError::TransformDataNotFound(*transform))?;
-                material.bind(
-                    command_list,
-                    material_base,
-                    camera,
-                    camera_transform,
-                    transform,
-                    &lights,
-                    &shadows,
-                );
-                mesh.record_commands(command_list);
-            },
-        }
-    }
-
-    command_list.cmd(Command::EndRenderpass);
-    command_list.cmd(Command::End);
-
-    backend.submit_commands(
-        command_list,
-        &[frame_sync[current_frame.0 as usize].image_available_semaphore],
-        &[image_sync[present_index as usize].rendering_complete_semaphore],
-        frame_sync[current_frame.0 as usize].command_buffer_fence,
-    )?;
-
-    backend.end_frame(
-        &[image_sync[present_index as usize].rendering_complete_semaphore],
-        present_index,
-    )?;
-
-    let command_buffer_fence = frame_sync[current_frame.0 as usize].command_buffer_fence;
-    backend.wait_gpu_to_cpu_fence(command_buffer_fence)?;
-
-    current_frame.0 = (current_frame.0 + 1) % frames_in_flight.0;
-    Ok(())
-}
-
-/// Clears the renderer's draw queue for the next frame.
-///
-/// # Errors
-///
-/// - [`RendererError::ResourceNotFound`] if the draw queue resource is missing or already borrowed.
-pub fn queue_clear(ctx: Ctx) -> Result<(), SystemError> {
-    get_resource_mut::<Vec<Draw>>(ctx.resources)?.clear();
-    Ok(())
 }

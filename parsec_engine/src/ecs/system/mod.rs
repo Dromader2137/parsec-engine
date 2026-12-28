@@ -1,6 +1,6 @@
 //! Module responsible for systems management.
 
-use std::{collections::HashMap, fmt::Debug, marker::PhantomData};
+use std::{any::type_name, collections::HashMap, fmt::Debug, marker::PhantomData};
 
 use crate::{
     assets::library::AssetLibrary,
@@ -72,17 +72,18 @@ impl Systems {
         world: &mut World,
         resources: &mut Resources,
         assets: &mut AssetLibrary,
-    ) -> Result<(), SystemError> {
+    ) {
         if let Some(systems) = self.systems.get_mut(&system_type) {
             for system in systems.iter_mut() {
-                system.run(Ctx {
+                if let Err(err) = system.run(Ctx {
                     world: &mut *world,
                     resources: &mut *resources,
                     assets: &mut *assets,
-                })?;
+                }) {
+                    println!("{} returned an error: {}", system.name(), err);
+                }
             }
         }
-        Ok(())
     }
 }
 
@@ -98,6 +99,7 @@ pub trait System: Send + Sync + 'static {
     ///
     /// - [`SystemError`] if the system logic fails.
     fn run<'a>(&mut self, ctx: Ctx<'a>) -> Result<(), SystemError>;
+    fn name(&self) -> &'static str;
 }
 
 /// Converts a callable into a [`System`], using `Marker` to select how its signature is
@@ -137,6 +139,8 @@ where
         (self.function)(ctx);
         Ok(())
     }
+
+    fn name(&self) -> &'static str { type_name::<F>() }
 }
 
 impl<F> IntoSystem<CtxResultMarker> for F
@@ -153,6 +157,7 @@ where
     F: for<'a> FnMut(Ctx<'a>) -> Result<(), SystemError> + Send + Sync + 'static,
 {
     fn run<'a>(&mut self, ctx: Ctx<'a>) -> Result<(), SystemError> { (self.function)(ctx) }
+    fn name(&self) -> &'static str { type_name::<F>() }
 }
 
 /// Marks a type used to group systems into interdependent bundles.

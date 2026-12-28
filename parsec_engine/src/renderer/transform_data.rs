@@ -1,12 +1,12 @@
 //! Module responsible for managing per-transform GPU data.
 
-use std::collections::HashMap;
+use std::collections::hash_map::Entry;
 
 use crate::{
     create_counter,
     ctx::Ctx,
     ecs::world::query::Mut,
-    error::SystemError,
+    error::{NoneToErr, SystemError},
     graphics::{
         ActiveGraphicsBackend,
         buffer::{Buffer, BufferBuilder, BufferContent, BufferUsage},
@@ -16,11 +16,8 @@ use crate::{
         },
     },
     math::{mat::Matrix4f, quat::Quat, vec::Vec3f},
-    renderer::{RendererError, components::transform::Transform, get_resource, get_resource_mut},
-    utils::{
-        IdType,
-        identifiable::{IdStore, Identifiable},
-    },
+    renderer::{Renderer, RendererError, components::transform::Transform},
+    utils::{IdType, identifiable::Identifiable},
 };
 
 /// GPU-backed transform matrices, buffers, and resources for a single transform.
@@ -48,12 +45,6 @@ pub struct TransformData {
     look_at_layout: PipelineResourceLayout,
     /// Pipeline resource binding the look-at buffer.
     pub look_at_resource: PipelineResource,
-}
-
-/// Maps transform component IDs to the IDs of their stored [`TransformData`].
-pub struct TransformDataManager {
-    /// Mapping from transform component ID to [`TransformData`] ID.
-    pub component_to_data: HashMap<u32, u32>,
 }
 
 create_counter! {ID_COUNTER}
@@ -136,10 +127,7 @@ impl TransformData {
         })
     }
 
-    fn update_buffers_from_data(
-        &mut self,
-        backend: &mut ActiveGraphicsBackend,
-    ) -> Result<(), RendererError> {
+    fn update(&mut self, backend: &mut ActiveGraphicsBackend) -> Result<(), RendererError> {
         backend.update_buffer(
             self.translation_buffer.handle(),
             BufferContent::from_slice(&[self.translation_matrix]),
@@ -190,23 +178,19 @@ impl Identifiable for TransformData {
 /// - [`RendererError::World`] if querying transform components fails.
 /// - [`RendererError::Buffer`] or [`RendererError::Pipeline`] if creating transform data fails.
 pub fn add_transform_data(ctx: Ctx) -> Result<(), SystemError> {
-    let mut backend = get_resource_mut::<ActiveGraphicsBackend>(ctx.resources)?;
-    let mut transforms_data = get_resource_mut::<IdStore<TransformData>>(ctx.resources)?;
-    let mut transforms_data_manager = get_resource_mut::<TransformDataManager>(ctx.resources)?;
+    let mut backend = ctx.resources.get_mut::<ActiveGraphicsBackend>().to_err()?;
+    let mut renderer = ctx.resources.get_mut::<Renderer>().to_err()?;
     let mut transforms = ctx.world.query::<Mut<Transform>>().map_err(RendererError::from)?;
 
     for (_, transform) in transforms.iter() {
-        if let std::collections::hash_map::Entry::Vacant(e) =
-            transforms_data_manager.component_to_data.entry(transform.transform_id())
-        {
+        if let Entry::Vacant(e) = renderer.transforms.entry(transform.id()) {
             let transform_data = TransformData::new(
                 &mut backend,
                 transform.position,
                 transform.scale,
                 transform.rotation,
             )?;
-            let data_id = transforms_data.push(transform_data);
-            e.insert(data_id);
+            e.insert(transform_data);
         }
     }
     Ok(())
@@ -221,27 +205,21 @@ pub fn add_transform_data(ctx: Ctx) -> Result<(), SystemError> {
 /// - [`RendererError::TransformDataNotFound`] if a mapped transform data ID is not found.
 /// - [`RendererError::Backend`] if updating a uniform buffer fails.
 pub fn update_transform_data(ctx: Ctx) -> Result<(), SystemError> {
-    let mut backend = get_resource_mut::<ActiveGraphicsBackend>(ctx.resources)?;
-    let mut transforms_data = get_resource_mut::<IdStore<TransformData>>(ctx.resources)?;
-    let transforms_data_manager = get_resource::<TransformDataManager>(ctx.resources)?;
-    let mut transforms = ctx.world.query::<Transform>().map_err(RendererError::from)?;
+    let mut backend = ctx.resources.get_mut::<ActiveGraphicsBackend>().to_err()?;
+    let mut renderer = ctx.resources.get_mut::<Renderer>().to_err()?;
+    let mut transforms = ctx.world.query::<Mut<Transform>>().map_err(RendererError::from)?;
 
     for (_, transform) in transforms.iter() {
-        if let Some(data_id) =
-            transforms_data_manager.component_to_data.get(&transform.transform_id())
-        {
-            let data = transforms_data
-                .get_mut(*data_id)
-                .ok_or(RendererError::TransformDataNotFound(*data_id))?;
-            data.translation_matrix = Matrix4f::translation(transform.position);
-            data.scale_matrix = Matrix4f::scale(transform.scale);
-            data.rotation_matrix = transform.rotation.into_matrix();
-            data.look_at_matrix = Matrix4f::look_at(
+        if let Some(transform_data) = renderer.transforms.get_mut(transform.id()) {
+            transform_data.translation_matrix = Matrix4f::translation(transform.position);
+            transform_data.scale_matrix = Matrix4f::scale(transform.scale);
+            transform_data.rotation_matrix = transform.rotation.into_matrix();
+            transform_data.look_at_matrix = Matrix4f::look_at(
                 transform.position,
                 Vec3f::FORWARD * transform.rotation,
                 Vec3f::UP * transform.rotation,
             );
-            data.update_buffers_from_data(&mut backend)?;
+            transform_data.update(&mut backend)?;
         }
     }
     Ok(())

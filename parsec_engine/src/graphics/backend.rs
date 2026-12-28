@@ -200,16 +200,16 @@ pub trait GraphicsBackend: Send + Sync + 'static {
     fn delete_framebuffer(&mut self, framebuffer: Framebuffer) -> Result<(), BackendError>;
 
     /// Creates a GPU-to-CPU fence, initially signaled if `signaled` is true.
-    fn create_gpu_to_cpu_fence(&mut self, signaled: bool) -> Result<GpuCpuFence, BackendError>;
+    fn create_fence(&mut self, signaled: bool) -> Result<GpuCpuFence, BackendError>;
     /// Blocks the CPU until the given GPU-to-CPU fence is signaled.
-    fn wait_gpu_to_cpu_fence(&mut self, fence: GpuCpuFence) -> Result<(), BackendError>;
+    fn wait_fence(&mut self, fence: GpuCpuFence) -> Result<(), BackendError>;
     /// Resets the given GPU-to-CPU fence to the unsignaled state.
-    fn reset_gpu_to_cpu_fence(&mut self, fence: GpuCpuFence) -> Result<(), BackendError>;
+    fn reset_fence(&mut self, fence: GpuCpuFence) -> Result<(), BackendError>;
     /// Destroys a GPU-to-CPU fence and releases its backend resources.
-    fn delete_gpu_to_cpu_fence(&mut self, fence: GpuCpuFence) -> Result<(), BackendError>;
+    fn delete_fence(&mut self, fence: GpuCpuFence) -> Result<(), BackendError>;
 
     /// Creates a GPU-to-GPU semaphore for ordering GPU work.
-    fn create_gpu_to_gpu_fence(&mut self) -> Result<GpuSemaphore, BackendError>;
+    fn create_gpu_semaphore(&mut self) -> Result<GpuSemaphore, BackendError>;
     /// Destroys a GPU-to-GPU semaphore and releases its backend resources.
-    fn delete_gpu_to_gpu_fence(&mut self, fence: GpuSemaphore) -> Result<(), BackendError>;
+    fn delete_gpu_semaphore(&mut self, fence: GpuSemaphore) -> Result<(), BackendError>;
 }

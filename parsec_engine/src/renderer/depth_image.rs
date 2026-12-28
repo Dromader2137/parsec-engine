@@ -59,6 +59,12 @@ impl DepthImage {
         Ok(())
     }
 
+    pub fn destroy(self, backend: &mut ActiveGraphicsBackend) -> Result<(), ImageError> {
+        self.image.destroy(backend)?;
+        self.image_view.destroy(backend)?;
+        Ok(())
+    }
+
     /// Returns the handle of the underlying depth image.
     pub fn image_handle(&self) -> ImageHandle { self.image.handle() }
 

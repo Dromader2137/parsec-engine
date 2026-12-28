@@ -1,9 +1,9 @@
 //! Module responsible for renderer frame and image synchronization.
 
-use crate::graphics::{
+use crate::{graphics::{
     ActiveGraphicsBackend, backend::BackendError, gpu_cpu_fence::GpuCpuFence,
     gpu_semaphore::GpuSemaphore,
-};
+}, renderer::RendererError};
 
 /// Synchronization objects associated with a single rendered frame.
 pub struct RendererFrameSync {
@@ -27,9 +27,15 @@ impl RendererFrameSync {
     /// - [`BackendError`] if creating the fence or semaphore fails.
     pub fn new(backend: &mut ActiveGraphicsBackend) -> Result<RendererFrameSync, BackendError> {
         Ok(RendererFrameSync {
-            command_buffer_fence: backend.create_gpu_to_cpu_fence(true)?,
-            image_available_semaphore: backend.create_gpu_to_gpu_fence()?,
+            command_buffer_fence: backend.create_fence(true)?,
+            image_available_semaphore: backend.create_gpu_semaphore()?,
         })
+    }
+
+    pub fn destroy(self, backend: &mut ActiveGraphicsBackend) -> Result<(), RendererError> {
+        self.command_buffer_fence.destroy(backend)?;
+        self.image_available_semaphore.destroy(backend)?;
+        Ok(())
     }
 }
 
@@ -40,6 +46,11 @@ impl RendererImageSync {
     ///
     /// - [`BackendError`] if creating the rendering complete semaphore fails.
     pub fn new(backend: &mut ActiveGraphicsBackend) -> Result<RendererImageSync, BackendError> {
-        Ok(RendererImageSync { rendering_complete_semaphore: backend.create_gpu_to_gpu_fence()? })
+        Ok(RendererImageSync { rendering_complete_semaphore: backend.create_gpu_semaphore()? })
+    }
+    
+    pub fn destroy(self, backend: &mut ActiveGraphicsBackend) -> Result<(), RendererError> {
+        self.rendering_complete_semaphore.destroy(backend)?;
+        Ok(())
     }
 }

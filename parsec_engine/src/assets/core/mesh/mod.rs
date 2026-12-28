@@ -2,15 +2,10 @@
 
 use crate::{
     assets::{Asset, library::AssetLibrary},
-    create_counter,
     ecs::resources::Resources,
     graphics::{ActiveGraphicsBackend, buffer::BufferError, pipeline::DefaultVertex},
     math::vec::{Vec2f, Vec3f},
-    renderer::mesh_data::MeshData,
-    utils::{
-        IdType,
-        identifiable::{IdStore, Identifiable},
-    },
+    renderer::{Renderer, mesh_data::MeshData},
 };
 
 /// Wavefront OBJ mesh loading support.
@@ -58,22 +53,15 @@ impl CookedMesh {
 /// Runtime mesh asset backed by a GPU mesh data store entry.
 #[derive(Debug)]
 pub struct Mesh {
-    mesh_id: IdType,
     /// Interleaved vertices uploaded to the graphics backend.
     pub vertices: Vec<DefaultVertex>,
     /// Triangle indices into [`Self::vertices`].
     pub indices: Vec<u32>,
     /// Identifier of the uploaded mesh data in the graphics backend store, if loaded.
-    pub data_id: Option<u32>,
+    pub data_id: u32,
 }
 
-create_counter! {ID_COUNTER}
 impl Mesh {
-    /// Creates a new mesh with a fresh identifier and no uploaded GPU data.
-    pub fn new(vertices: Vec<DefaultVertex>, indices: Vec<u32>) -> Mesh {
-        Mesh { mesh_id: ID_COUNTER.next(), vertices, indices, data_id: None }
-    }
-
     fn from_cooked(cooked: CookedMesh) -> Self {
         let vertices = cooked
             .positions
@@ -82,12 +70,8 @@ impl Mesh {
             .zip(cooked.normals.iter())
             .map(|((pos, uv), norm)| DefaultVertex::new(*pos, *norm, *uv))
             .collect();
-        Self::new(vertices, cooked.indices)
+        Self { vertices, indices: cooked.indices, data_id: 0 }
     }
-}
-
-impl Identifiable for Mesh {
-    fn id(&self) -> IdType { self.mesh_id }
 }
 
 /// Errors that can occur while cooking an input mesh.
@@ -99,9 +83,12 @@ pub enum MeshCookError {}
 #[derive(Debug, thiserror::Error)]
 #[non_exhaustive]
 pub enum MeshLoadError {
-    /// The active graphics backend was not present in resources.
+    /// The active graphics backend was not found in resources.
     #[error("graphics backend not found in resources")]
     GraphicsBackendNotFound,
+    /// The active renderer was not found in resources.
+    #[error("resources not found in resources")]
+    RendererNotFound,
     /// Creating or uploading the graphics buffer failed.
     #[error(transparent)]
     Buffer(#[from] BufferError),
@@ -131,10 +118,10 @@ impl Asset for Mesh {
                 .ok_or(MeshLoadError::GraphicsBackendNotFound)?;
             MeshData::new(&mut backend, &mesh.vertices, &mesh.indices)?
         };
-        let mut mesh_data_store =
-            resources.get_add::<IdStore<MeshData<DefaultVertex>>>(IdStore::new());
-        let id = mesh_data_store.push(mesh_data);
-        mesh.data_id = Some(id);
+        let mut renderer =
+            resources.get_mut::<Renderer>().ok_or(MeshLoadError::RendererNotFound)?;
+        let id = renderer.meshes.push(mesh_data);
+        mesh.data_id = id;
         Ok(mesh)
     }
 }

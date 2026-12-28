@@ -66,6 +66,12 @@ impl<V: Vertex> MeshBuffer<V> {
         command_list.cmd(Command::BindIndexBuffer(self.index_buffer.handle()));
         command_list.cmd(Command::DrawIndexed(self.len, instance_count, 0, 0, 0));
     }
+
+    /// Destroys the underlying buffers.
+    pub fn destroy(self, backend: &mut ActiveGraphicsBackend) -> Result<(), BufferError> {
+        self.vertex_buffer.destroy(backend)?;
+        self.index_buffer.destroy(backend)
+    }
 }
 
 /// Identifiable mesh data backed by a GPU [`MeshBuffer`].
@@ -100,24 +106,14 @@ impl<V: Vertex> MeshData<V> {
     pub fn record_commands_instanced(&self, command_list: &mut CommandList, instance_count: u32) {
         self.buffer.record_draw_commands_instanced(command_list, instance_count);
     }
+
+
+    /// Destroys the underlying mesh buffer.
+    pub fn destroy(self, backend: &mut ActiveGraphicsBackend) -> Result<(), BufferError> {
+        self.buffer.destroy(backend)
+    }
 }
 
 impl<V: Vertex> Identifiable for MeshData<V> {
     fn id(&self) -> IdType { self.mesh_data_id }
 }
-
-// pub fn add_mesh_data(world: &World) -> Result<(), ParsecError> {
-//     let mut backend = world.resources.get::<ActiveGraphicsBackend>().none_err()?;
-//     let mut meshes_data = world.resources.get::<IdStore<MeshData<DefaultVertex>>>().none_err()?;
-//     let mut meshes = world.resources.get::<IdStore<Mesh>>().none_err()?;
-//
-//     for mesh in meshes.iter_mut() {
-//         if mesh.data_id.is_none() {
-//             let mesh_data =
-//                 MeshData::new(&mut backend, &mesh.vertices, &mesh.indices);
-//             let data_id = meshes_data.push(mesh_data);
-//             mesh.data_id = Some(data_id);
-//         }
-//     }
-//     Ok(())
-// }

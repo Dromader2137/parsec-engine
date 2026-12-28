@@ -1,8 +1,7 @@
 //! Module responsible for storing and retrieving values by a stable identifier.
 
 use std::collections::{
-    HashMap,
-    hash_map::{Values, ValuesMut},
+    HashMap, hash_map::{Drain, Entry, Values, ValuesMut},
 };
 
 use crate::utils::IdType;
@@ -13,7 +12,7 @@ pub trait Identifiable {
     fn id(&self) -> IdType;
 }
 
-/// A map-backed store of [`Identifiable`] values indexed by their identifier.
+/// A hashmap-backed store of [`Identifiable`] values indexed by their identifier.
 pub struct IdStore<T: Identifiable> {
     elements: HashMap<IdType, T>,
 }
@@ -45,4 +44,10 @@ impl<T: Identifiable> IdStore<T> {
 
     /// Returns an iterator over mutable references to the stored values.
     pub fn iter_mut(&mut self) -> ValuesMut<'_, IdType, T> { self.elements.values_mut() }
+    
+    /// Returns an iterator over mutable references to the stored values.
+    pub fn drain(&mut self) -> Drain<'_, IdType, T> { self.elements.drain() }
+
+    /// Returns an entry stored under `id`.
+    pub fn entry(&mut self, id: IdType) -> Entry<'_, IdType, T> { self.elements.entry(id) }
 }

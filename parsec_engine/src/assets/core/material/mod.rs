@@ -7,22 +7,16 @@ use crate::{
         Asset, AssetError,
         core::{shader::Shader, texture::Texture},
         library::{AssetHandle, AssetLibrary},
-    },
-    ecs::resources::Resources,
-    error::{NoneErr, NoneToErr},
-    graphics::{
+    }, ecs::resources::Resources, error::{NoneErr, NoneToErr}, graphics::{
         ActiveGraphicsBackend,
         pipeline::{
             DefaultVertex, PipelineBindingType, PipelineCullingMode, PipelineError,
             PipelineOptions, PipelineResourceBindingLayout, PipelineResourceLayoutBuilder,
             PipelineShaderStage,
         },
-    },
-    renderer::{
-        RendererError, RendererMainRenderpass,
-        material_data::{MaterialBase, MaterialData, MaterialPipelineBinding},
-    },
-    utils::{IdType, identifiable::IdStore},
+    }, renderer::{
+        Renderer, RendererError, material_data::{MaterialBase, MaterialData, MaterialPipelineBinding},
+    }, utils::IdType,
 };
 
 /// Deserialized input definition of a material asset before cooking.
@@ -209,14 +203,14 @@ impl Asset for Material {
             let mut backend = resources
                 .get_mut::<ActiveGraphicsBackend>()
                 .ok_or(MaterialLoadError::ResourceNotFound("ActiveGraphicsBackend"))?;
-            let renderpass = resources
-                .get::<RendererMainRenderpass>()
-                .ok_or(MaterialLoadError::ResourceNotFound("RendererMainRenderpass"))?;
+            let renderer = resources
+                .get::<Renderer>()
+                .ok_or(MaterialLoadError::ResourceNotFound("Renderer"))?;
             MaterialBase::new(
                 &mut backend,
                 vertex_shader.resolve(assets).to_err()?.module.handle(),
                 fragment_shader.resolve(assets).to_err()?.module.handle(),
-                renderpass.0.handle(),
+                renderer.renderpass.handle(),
                 cooked.attachments.iter().map(|x| x.get_layout()).collect::<Vec<_>>(),
                 PipelineOptions::new::<DefaultVertex>(PipelineCullingMode::CullBack),
             )
@@ -229,14 +223,11 @@ impl Asset for Material {
                 .map(|x| x.get_binding(assets, resources))
                 .collect::<Result<Vec<_>, _>>()?,
         );
-        let mut materials = resources
-            .get_mut::<IdStore<MaterialData>>()
-            .ok_or(MaterialLoadError::ResourceNotFound("IdStore<MaterialData>"))?;
-        let mut material_bases = resources
-            .get_mut::<IdStore<MaterialBase>>()
-            .ok_or(MaterialLoadError::ResourceNotFound("IdStore<MaterialBase>"))?;
-        let material_base_id = material_bases.push(material_base);
-        let material_id = materials.push(material);
+        let mut renderer = resources
+            .get_mut::<Renderer>()
+            .ok_or(MaterialLoadError::ResourceNotFound("Renderer"))?;
+        let material_base_id = renderer.material_bases.push(material_base);
+        let material_id = renderer.materials.push(material);
         Ok(Material { vertex_shader, fragment_shader, material_base_id, material_id })
     }
 }

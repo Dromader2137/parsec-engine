@@ -130,7 +130,7 @@ impl Resources {
     /// - [`ResourceError::ResourceNotFound`] if resource `R` or one of its linked resources is
     ///   missing.
     /// - [`ResourceError::ResourceDependedOn`] if other resources depend on `R`.
-    pub fn remove<R: ResourceMarker>(&mut self) -> Result<(), ResourceError> {
+    pub fn remove<R: ResourceMarker>(&mut self) -> Result<Box<R>, ResourceError> {
         let type_id = TypeId::of::<R>();
         let resource = self
             .resources
@@ -157,7 +157,7 @@ impl Resources {
                 .ok_or(ResourceError::ResourceNotFound(type_name::<R>()))?;
             dependent.dependencies.remove(&type_id);
         }
-        Ok(())
+        resource.data.downcast::<R>().map_err(|_| ResourceError::UnableToDowncast)
     }
 }
 
@@ -222,4 +222,7 @@ pub enum ResourceError {
     /// Adding the dependency would introduce a cycle between resources.
     #[error("circular resource dependencies are not allowed")]
     CircularityNotAllowed,
+    /// Couldn't downcast to Box<R>. **Should never happend!**
+    #[error("failed to downcast to Box<R>")]
+    UnableToDowncast,
 }

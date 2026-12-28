@@ -1,6 +1,6 @@
 //! Module responsible for defining GPU-to-CPU fences.
 
-use crate::graphics::backend::BackendError;
+use crate::graphics::{ActiveGraphicsBackend, backend::BackendError};
 
 /// An opaque handle identifying a GPU-to-CPU synchronization fence.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -16,6 +16,11 @@ impl GpuCpuFence {
 
     /// Returns the backend-assigned identifier for this fence.
     pub fn id(&self) -> u32 { self.id }
+
+    pub fn destroy(self, backend: &mut ActiveGraphicsBackend) -> Result<(), GpuCpuFenceError> {
+        backend.delete_fence(self)?;
+        Ok(())
+    }
 }
 
 /// Errors that can occur when working with a GPU-to-CPU fence.

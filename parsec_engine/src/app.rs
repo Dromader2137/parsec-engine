@@ -38,6 +38,7 @@ pub struct App {
     pub assets: AssetLibrary,
     world: World,
     resources: Resources,
+    running: bool,
 }
 
 impl App {
@@ -48,6 +49,7 @@ impl App {
             world: World::new(),
             resources: Resources::new(),
             assets: AssetLibrary::new(),
+            running: true,
         }
     }
 
@@ -74,14 +76,12 @@ impl App {
     }
 
     fn execute_system(&mut self, system_trigger: SystemTrigger) {
-        if let Err(err) = self.systems.fire_trigger(
+        self.systems.fire_trigger(
             system_trigger,
             &mut self.world,
             &mut self.resources,
             &mut self.assets,
-        ) {
-            println!("{}", err);
-        }
+        )
     }
 
     fn remove_resource<R: ResourceMarker>(&mut self) {
@@ -183,18 +183,21 @@ impl winit::application::ApplicationHandler for App {
             winit::event::WindowEvent::CloseRequested => {
                 self.remove_resource::<ActiveEventLoop>();
                 self.execute_system(SystemTrigger::End);
+                self.running = false;
                 event_loop.exit();
             },
-            winit::event::WindowEvent::RedrawRequested => {
+            winit::event::WindowEvent::RedrawRequested if self.running => {
                 self.execute_system(SystemTrigger::Render);
-            },
+            }
             _ => (),
         }
     }
 
     fn about_to_wait(&mut self, _event_loop: &winit::event_loop::ActiveEventLoop) {
-        self.execute_system(SystemTrigger::EarlyUpdate);
-        self.execute_system(SystemTrigger::Update);
-        self.execute_system(SystemTrigger::LateUpdate);
+        if self.running {
+            self.execute_system(SystemTrigger::EarlyUpdate);
+            self.execute_system(SystemTrigger::Update);
+            self.execute_system(SystemTrigger::LateUpdate);
+        }
     }
 }

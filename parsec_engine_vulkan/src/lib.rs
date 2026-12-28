@@ -865,37 +865,37 @@ impl GraphicsBackend for VulkanBackend {
         Ok(())
     }
 
-    fn create_gpu_to_cpu_fence(&mut self, signaled: bool) -> Result<GpuCpuFence, BackendError> {
+    fn create_fence(&mut self, signaled: bool) -> Result<GpuCpuFence, BackendError> {
         let fence = VulkanFence::new(&self.device, signaled).map_err(BackendError::new)?;
         let fence_id = fence.id();
         self.fences.insert(fence_id, fence);
         Ok(GpuCpuFence::new(fence_id))
     }
 
-    fn wait_gpu_to_cpu_fence(&mut self, fence: GpuCpuFence) -> Result<(), BackendError> {
+    fn wait_fence(&mut self, fence: GpuCpuFence) -> Result<(), BackendError> {
         let fence = self.fences.get(&fence.id()).ok_or(VulkanBackendError::NotFound("fence"))?;
         fence.wait(&self.device).map_err(BackendError::new)
     }
 
-    fn reset_gpu_to_cpu_fence(&mut self, fence: GpuCpuFence) -> Result<(), BackendError> {
+    fn reset_fence(&mut self, fence: GpuCpuFence) -> Result<(), BackendError> {
         let fence = self.fences.get(&fence.id()).ok_or(VulkanBackendError::NotFound("fence"))?;
         fence.reset(&self.device).map_err(BackendError::new)
     }
 
-    fn delete_gpu_to_cpu_fence(&mut self, fence: GpuCpuFence) -> Result<(), BackendError> {
+    fn delete_fence(&mut self, fence: GpuCpuFence) -> Result<(), BackendError> {
         let fence = self.fences.remove(&fence.id()).ok_or(VulkanBackendError::NotFound("fence"))?;
         fence.destroy(&self.device);
         Ok(())
     }
 
-    fn create_gpu_to_gpu_fence(&mut self) -> Result<GpuSemaphore, BackendError> {
+    fn create_gpu_semaphore(&mut self) -> Result<GpuSemaphore, BackendError> {
         let semaphore = VulkanSemaphore::new(&self.device).map_err(BackendError::new)?;
         let semaphore_id = semaphore.id();
         self.semaphores.insert(semaphore_id, semaphore);
         Ok(GpuSemaphore::new(semaphore_id))
     }
 
-    fn delete_gpu_to_gpu_fence(&mut self, semaphore: GpuSemaphore) -> Result<(), BackendError> {
+    fn delete_gpu_semaphore(&mut self, semaphore: GpuSemaphore) -> Result<(), BackendError> {
         let semaphore = self
             .semaphores
             .remove(&semaphore.id())
