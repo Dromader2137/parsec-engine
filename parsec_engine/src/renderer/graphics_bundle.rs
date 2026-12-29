@@ -39,15 +39,15 @@ impl<B: GraphicsBackend> SystemBundle for GraphicsBundle<B> {
             Ok(())
         });
         systems.add(SystemTrigger::LateStart, init_renderer);
+        systems.add(SystemTrigger::Render, add_camera_data);
         systems.add(SystemTrigger::Render, update_camera_data);
+        systems.add(SystemTrigger::Render, add_transform_data);
         systems.add(SystemTrigger::Render, update_transform_data);
         systems.add(SystemTrigger::Render, update_light_data);
         systems.add(SystemTrigger::Render, enqueue_mesh_draw);
         systems.add(SystemTrigger::Render, render);
         systems.add(SystemTrigger::Render, clear_queue);
-        systems.add(SystemTrigger::Update, add_camera_data);
-        systems.add(SystemTrigger::Update, add_transform_data);
-        systems.add(SystemTrigger::Update, request_redraw);
+        systems.add(SystemTrigger::LateUpdate, request_redraw);
         systems.add(SystemTrigger::End, destroy_renderer);
         systems.add(SystemTrigger::WindowResized, mark_resize);
     }

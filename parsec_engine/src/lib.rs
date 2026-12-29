@@ -20,3 +20,4 @@ pub mod math;
 pub mod renderer;
 pub mod time;
 pub mod utils;
+pub mod physics;
