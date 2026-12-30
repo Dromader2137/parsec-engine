@@ -1,18 +1,23 @@
 //! Module responsible for per-frame light data and its GPU storage buffer.
 
 use crate::{
-    ctx::Ctx, error::{NoneToErr, SystemError}, graphics::{
+    ctx::Ctx,
+    error::{NoneToErr, SystemError},
+    graphics::{
         ActiveGraphicsBackend,
         buffer::{Buffer, BufferBuilder, BufferContent, BufferUsage},
         pipeline::{
             PipelineBindingType, PipelineResource, PipelineResourceBindingLayout,
             PipelineResourceLayout, PipelineResourceLayoutBuilder, PipelineShaderStage,
         },
-    }, math::{
+    },
+    math::{
         mat::Matrix4f,
         vec::{Vec2f, Vec3f, Vec4f},
-    }, renderer::{
-        Renderer, RendererError, components::{light::Light, transform::Transform},
+    },
+    renderer::{
+        Renderer, RendererError,
+        components::{camera::Camera, light::Light, transform::Transform},
     },
 };
 
@@ -160,10 +165,19 @@ pub fn update_light_data(ctx: Ctx) -> Result<(), SystemError> {
     let mut backend = ctx.resources.get_mut::<ActiveGraphicsBackend>().to_err()?;
     let mut renderer = ctx.resources.get_mut::<Renderer>().to_err()?;
     let mut lights = ctx.world.query::<(Light, Transform)>().map_err(RendererError::from)?;
+    let mut camera = ctx.world.query::<(Camera, Transform)>().map_err(RendererError::from)?;
+    let mut camera_iter = camera.iter();
+    let (_, (_, camera_transform)) = camera_iter.next().to_err()?;
 
     renderer.light.clear_data();
     for (_, (light, transfrom)) in lights.iter() {
-        renderer.light.add_light_data(transfrom.position, light.direction, light.up, light.color, 20.0);
+        renderer.light.add_light_data(
+            (transfrom.position - camera_transform.position).to_vec().to_vec3f(),
+            light.direction,
+            light.up,
+            light.color,
+            20.0,
+        );
     }
     renderer.light.update_buffer(&mut backend)?;
     Ok(())

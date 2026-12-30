@@ -16,7 +16,10 @@ use crate::{
         },
     },
     math::{mat::Matrix4f, quat::Quat, vec::Vec3f},
-    renderer::{Renderer, RendererError, components::transform::Transform},
+    renderer::{
+        Renderer, RendererError,
+        components::{camera::Camera, transform::Transform},
+    },
     utils::{IdType, identifiable::Identifiable},
 };
 
@@ -180,13 +183,19 @@ impl Identifiable for TransformData {
 pub fn add_transform_data(ctx: Ctx) -> Result<(), SystemError> {
     let mut backend = ctx.resources.get_mut::<ActiveGraphicsBackend>().to_err()?;
     let mut renderer = ctx.resources.get_mut::<Renderer>().to_err()?;
+    let camera_position = {
+        let mut camera = ctx.world.query::<(Camera, Transform)>().map_err(RendererError::from)?;
+        let mut camera_iter = camera.iter();
+        let (_, (_, camera_transform)) = camera_iter.next().to_err()?;
+        camera_transform.position
+    };
     let mut transforms = ctx.world.query::<Mut<Transform>>().map_err(RendererError::from)?;
 
     for (_, transform) in transforms.iter() {
         if let Entry::Vacant(e) = renderer.transforms.entry(transform.id()) {
             let transform_data = TransformData::new(
                 &mut backend,
-                transform.position,
+                (transform.position - camera_position).to_vec().to_vec3f(),
                 transform.scale,
                 transform.rotation,
             )?;
@@ -207,15 +216,22 @@ pub fn add_transform_data(ctx: Ctx) -> Result<(), SystemError> {
 pub fn update_transform_data(ctx: Ctx) -> Result<(), SystemError> {
     let mut backend = ctx.resources.get_mut::<ActiveGraphicsBackend>().to_err()?;
     let mut renderer = ctx.resources.get_mut::<Renderer>().to_err()?;
+    let camera_position = {
+        let mut camera = ctx.world.query::<(Camera, Transform)>().map_err(RendererError::from)?;
+        let mut camera_iter = camera.iter();
+        let (_, (_, camera_transform)) = camera_iter.next().to_err()?;
+        camera_transform.position
+    };
     let mut transforms = ctx.world.query::<Mut<Transform>>().map_err(RendererError::from)?;
 
     for (_, transform) in transforms.iter() {
         if let Some(transform_data) = renderer.transforms.get_mut(transform.id()) {
-            transform_data.translation_matrix = Matrix4f::translation(transform.position);
+            transform_data.translation_matrix =
+                Matrix4f::translation((transform.position - camera_position).to_vec().to_vec3f());
             transform_data.scale_matrix = Matrix4f::scale(transform.scale);
             transform_data.rotation_matrix = transform.rotation.into_matrix();
             transform_data.look_at_matrix = Matrix4f::look_at(
-                transform.position,
+                (transform.position - camera_position).to_vec().to_vec3f(),
                 Vec3f::FORWARD * transform.rotation,
                 Vec3f::UP * transform.rotation,
             );

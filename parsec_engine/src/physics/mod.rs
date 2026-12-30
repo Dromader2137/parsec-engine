@@ -1,15 +1,23 @@
 use crate::{
-    ctx::Ctx, ecs::{system::{SystemBundle, SystemTrigger, Systems}, world::{component::Component, query::Mut}}, error::{NoneToErr, SystemError}, math::vec::Vec3f, renderer::components::transform::Transform, time::Time,
+    ctx::Ctx,
+    ecs::{
+        system::{SystemBundle, SystemTrigger, Systems},
+        world::{component::Component, query::Mut},
+    },
+    error::{NoneToErr, SystemError},
+    math::vec::Vec3d,
+    renderer::components::transform::Transform,
+    time::Time,
 };
 
 #[derive(Debug, Component)]
-pub struct Velocity(pub Vec3f);
+pub struct Velocity(pub Vec3d);
 
 #[derive(Debug, Component)]
-pub struct Acceleration(pub Vec3f);
+pub struct Acceleration(pub Vec3d);
 
 #[derive(Debug, Component)]
-pub struct Mass(pub f32);
+pub struct Mass(pub f64);
 
 #[derive(Debug, Component)]
 pub struct GravityBody {
@@ -18,17 +26,15 @@ pub struct GravityBody {
 }
 
 impl GravityBody {
-    pub fn new(attractor: bool, particle: bool) -> Self {
-        Self { attractor, particle }
-    }
+    pub fn new(attractor: bool, particle: bool) -> Self { Self { attractor, particle } }
 }
 
 fn integrate_acceleration(ctx: Ctx) -> Result<(), SystemError> {
     let mut physics_objects = ctx.world.query::<(Mut<Velocity>, Mut<Acceleration>, Mass)>()?;
     let time = ctx.resources.get::<Time>().to_err()?;
     for (_, (Velocity(v), Acceleration(a), Mass(m))) in physics_objects.iter() {
-        *v += *a * time.delta_time() / *m;
-        *a = Vec3f::ZERO;
+        *v += *a * time.delta_time() as f64 / *m;
+        *a = Vec3d::ZERO;
     }
     Ok(())
 }
@@ -37,7 +43,7 @@ fn integrate_velocity(ctx: Ctx) -> Result<(), SystemError> {
     let mut physics_objects = ctx.world.query::<(Velocity, Mut<Transform>)>()?;
     let time = ctx.resources.get::<Time>().to_err()?;
     for (_, (Velocity(v), t)) in physics_objects.iter() {
-        t.position += *v * time.delta_time();
+        t.position += *v * time.delta_time() as f64;
     }
     Ok(())
 }
@@ -53,7 +59,8 @@ fn simulate_nbody_gravity(ctx: Ctx) -> Result<(), SystemError> {
             if e1 == e2 || !gb2.attractor {
                 continue;
             }
-            *a += (t2.position - t1.position) * *m2 / (t2.position - t1.position).length_sqr();
+            *a += (t2.position - t1.position).normalize() * *m2
+                / (t2.position - t1.position).length_sqr();
         }
     }
     Ok(())
